@@ -48,3 +48,13 @@ test('a person who exists without a phone is matched by name, only when it is un
   const id = (n) => (oldUserFor(n, users) || {}).id;
   assert.deepEqual(["ג'ון לדוגמה", 'דן כהן (דניאל)', 'סרגיי לדוגמה', 'דור', 'שי', 'אחר'].map(id), ['a', 'b', 'c', undefined, undefined, undefined]);
 });
+
+test('the code mail has one recipient, and an address cannot add more', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../web/js/views/sendcodes.js'), 'utf8');
+  const code = src.slice(src.indexOf('export const mailLink'), src.indexOf('export function sendCodes')).replace('export const mailLink =', 'return ');
+  const link = new Function(code)();
+  const u = new URL(link('a@example.com?bcc=b@example.com', 'שורה\nקוד & 1234'));
+  assert.equal(decodeURIComponent(u.pathname), 'a@example.com?bcc=b@example.com');
+  assert.deepEqual([...u.searchParams.keys()], ['subject', 'body']);
+  assert.equal(u.searchParams.get('body'), 'שורה\r\nקוד & 1234');
+});

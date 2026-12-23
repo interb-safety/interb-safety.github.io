@@ -1042,6 +1042,13 @@ button.cert-row:active { background: var(--cell-press); }
 .import-who input { flex: none; }
 .import-who strong, .import-who small { display: block; overflow-wrap: anywhere; }
 .import-who small { color: var(--label-2); }
+
+.code-row { flex-wrap: wrap; }
+.code-row .form-error { color: var(--red-ink); }
+.admin-list .doc-pick + .doc-pick { margin-top: 8px; }
+.code-row .import-who { flex-basis: 170px; }
+.code-row input { display: block; width: 100%; min-height: 40px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--sep); border-radius: 10px; background: var(--bg-elev); color: var(--label); font: inherit; font-size: 16px; }
+.code-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .import-pin { font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
 .import-warn { background: var(--yellow-soft); color: var(--yellow-ink); border-radius: var(--r); padding: 12px 16px; margin-bottom: 12px; }
 

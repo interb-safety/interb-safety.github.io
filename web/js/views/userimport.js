@@ -4,9 +4,9 @@ import { h, icon, sheet, toast, busy, spinner } from '../dom.js';
 import { readFirstSheet, peopleFromRows, phoneDigits, oldUserFor, newPin } from '../xlsx.js';
 
 const link = () => location.origin + location.pathname;
-const message = (p) => `שלום ${p.name}, נפתח לך משתמש באפליקציית הבטיחות "שטח בטוח" של Inter B.\nכניסה: ${link()}\nטלפון: ${p.phone}\nקוד אישי: ${p.pin}\nהקוד אישי, אין להעביר אותו.`;
+export const message = (p) => `שלום ${p.name}, נפתח לך משתמש באפליקציית הבטיחות "שטח בטוח" של Inter B.\nכניסה: ${link()}\nטלפון: ${p.phone}\nקוד אישי: ${p.pin}\nהקוד אישי, אין להעביר אותו.`;
 
-async function copy(t, done) {
+export async function copy(t, done) {
   try { await navigator.clipboard.writeText(t); toast(done); } catch { toast('ההעתקה נחסמה בדפדפן', 'error'); }
 }
 

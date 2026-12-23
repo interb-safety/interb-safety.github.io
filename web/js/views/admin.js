@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { h, icon, topbar, field, sheet, toast, spinner, errorState, emptyState, busy } from '../dom.js';
 import { importUsers } from './userimport.js';
+import { sendCodes } from './sendcodes.js';
 import { compressImage, blobToBase64 } from '../image.js';
 
 export default async function admin(root, [tab = 'projects'], app) {
@@ -31,6 +32,7 @@ export default async function admin(root, [tab = 'projects'], app) {
         } });
         list.replaceChildren(
           h('label', { class: 'btn btn-ghost btn-block doc-pick' }, icon('upload', 20), 'הוספת משתמשים מאקסל', file),
+          h('button', { class: 'btn btn-ghost btn-block doc-pick', type: 'button', 'data-test': 'send-codes', onclick: () => sendCodes(users, app.session.user.id, load) }, icon('message', 20), 'שליחת קודים אישיים במייל'),
           ...users.map((u) =>
             row(u.name, [u.phone, u.email].filter(Boolean).join(' · '), [h('span', { class: 'badge' }, u.role === 'admin' ? 'מנהל' : 'חבר צוות'), u.active ? null : h('span', { class: 'badge off' }, 'מושבת')], () => editUser(u))
           )

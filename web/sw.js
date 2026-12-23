@@ -1,5 +1,5 @@
 // Service worker: האפליקציה נפתחת גם בלי קליטה (הקבצים שמורים), ומתעדכנת לבד כשיש רשת.
-const CACHE = 'interb-safety-v10';
+const CACHE = 'interb-safety-v11';
 const NETWORK_WAIT_MS = 1000; // בקליטה חלשה לא מחכים לרשת יותר מזה אם יש עותק שמור
 const SHELL = [
   './',
@@ -23,6 +23,7 @@ const SHELL = [
   './js/xlsx.js',
   './js/views/alerts.js',
   './js/views/userimport.js',
+  './js/views/sendcodes.js',
   './js/register-def.js',
   './js/registerpdf.js',
   './js/share.js',
