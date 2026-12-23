@@ -44,7 +44,7 @@ test('codes are 6 digits, unique and not easy to guess', async () => {
 
 test('a person who exists without a phone is matched by name, only when it is unambiguous', async () => {
   const { oldUserFor } = await load();
-  const users = [{ id: 'a', name: "מג״ד ביאדי", phone: '' }, { id: 'b', name: 'צח נקב', phone: '' }, { id: 'c', name: 'אנדרי גרידנב', phone: '' }, { id: 'd', name: 'דור', phone: '0501234567' }, { id: 'e', name: 'שי', phone: '' }, { id: 'f', name: 'שי', phone: '' }];
+  const users = [{ id: 'a', name: "ג״ון לדוגמה", phone: '' }, { id: 'b', name: 'דן כהן', phone: '' }, { id: 'c', name: 'סרגי לדוגמה', phone: '' }, { id: 'd', name: 'דור', phone: '0501234567' }, { id: 'e', name: 'שי', phone: '' }, { id: 'f', name: 'שי', phone: '' }];
   const id = (n) => (oldUserFor(n, users) || {}).id;
-  assert.deepEqual(["מג'ד ביאדי", 'צח נקב (יצחק צח)', 'אנדריי גרידנב', 'דור', 'שי', 'אחר'].map(id), ['a', 'b', 'c', undefined, undefined, undefined]);
+  assert.deepEqual(["ג'ון לדוגמה", 'דן כהן (דניאל)', 'סרגיי לדוגמה', 'דור', 'שי', 'אחר'].map(id), ['a', 'b', 'c', undefined, undefined, undefined]);
 });
