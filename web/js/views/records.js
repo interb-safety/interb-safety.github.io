@@ -118,6 +118,13 @@ export default async function records(main, { project, kind }, app) {
     }
   }
 
+  /** הגעה מהתראה: פותחים ישר את הכרטיס. */
+  function openAsked() {
+    const r = app.openRecord && data.records.find((x) => x.id === app.openRecord);
+    app.openRecord = null;
+    if (r) edit(r);
+  }
+
   function edit(r) {
     const inputs = {};
     const isNewWorker = kind === 'workers' && !r;
@@ -226,5 +233,6 @@ export default async function records(main, { project, kind }, app) {
 
   search.addEventListener('input', draw);
   await load();
+  openAsked();
   return pullToRefresh(() => load(true));
 }

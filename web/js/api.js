@@ -65,7 +65,7 @@ const FILE_ACTIONS = ['uploadPhoto', 'addReport', 'getPhotoData', 'saveProject',
 // ---- עותק של תשובות קודמות, כדי להציג מסך מיד (ראו live.js) ----
 // פרטי עובדים (ת"ז, טלפונים) נשמרים רק בזיכרון ונמחקים כשסוגרים את האפליקציה. השאר נשמר במכשיר עד יציאה.
 const CACHE_PREFIX = 'sib.c.';
-const READS = new Set(['dashboard', 'getProject', 'listPosts', 'getPost', 'listLogs', 'getLog', 'listRecords', 'listReports', 'registerHome', 'listRegister']);
+const READS = new Set(['dashboard', 'getProject', 'listPosts', 'getPost', 'listLogs', 'getLog', 'listRecords', 'listReports', 'registerHome', 'listRegister', 'alerts']);
 const onDevice = (action, p) => (['dashboard', 'getProject', 'listReports'].includes(action)
   || (['listPosts', 'listLogs'].includes(action) && !p.offset) || (action === 'listRecords' && p.kind === 'equipment'));
 const POSTS = ['listPosts', 'getPost', 'getLog', 'dashboard'];
@@ -98,7 +98,8 @@ function forget(actions = null) {
   // הסיכום נשאר להצגה מיידית, אבל מסומן ישן כדי שייבדק מול השרת
   const dash = actions && actions.includes('dashboard') && answers.get(cacheKey('dashboard', {}));
   if (dash) dash.at = 0;
-  const hit = (key) => !actions || (actions.includes(key.slice(0, key.indexOf(':'))) && !key.startsWith('dashboard:'));
+  const hit = (key) => !actions || key.startsWith('alerts:') || // כל שמירה יכולה לסגור התראה
+     (actions.includes(key.slice(0, key.indexOf(':'))) && !key.startsWith('dashboard:'));
   [...answers.keys()].filter(hit).forEach((k) => answers.delete(k));
   deviceKeys().filter((k) => hit(k.slice(CACHE_PREFIX.length))).forEach((k) => store(k, null));
 }

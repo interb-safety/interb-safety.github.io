@@ -43,6 +43,7 @@ var SCHEMA = {
   Register: ['id', 'project_id', 'serial', 'section', 'entry_date', 'subject', 'status', 'data', 'signer', 'signed', 'file_ids', 'ended_on',
     'author_id', 'created_at', 'client_id', 'voided_at', 'voided_by', 'void_reason'],
   RegisterSigns: ['id', 'strokes'],
+  AlertLog: ['key', 'stage', 'sent_at'],
 };
 var DEFAULT_EXPIRY_COLUMNS = {
   Workers: ['תוקף הדרכת בטיחות', 'תוקף עבודה בגובה'],
@@ -174,6 +175,7 @@ var ACTIONS = {
   saveProject: { auth: 'admin', write: true, fn: actSaveProject_ },
   getProject: { auth: 'user', fn: actGetProject_ },
   dashboard: { auth: 'user', fn: actDashboard_ },
+  alerts: { auth: 'admin', fn: actAlerts_ },
   uploadPhoto: { auth: 'user', fn: actUploadPhoto_ },
   getPhotoData: { auth: 'user', fn: actGetPhotoData_ },
   listPosts: { auth: 'user', fn: actListPosts_ },
@@ -228,6 +230,7 @@ function dispatch_(req) {
   } finally {
     commitWrites_();
     lock.releaseLock();
+    if (ctx.after) ctx.after(); // אחרי שהרישום נשמר והמנעול שוחרר
   }
 }
 
@@ -509,6 +512,7 @@ function publicUser_(u) {
     phone: normalizePhone(u.phone),
     role: str_(u.role) === 'admin' ? 'admin' : 'member',
     active: toBool_(u.active),
+    email: str_(u.email),
     createdAt: str_(u.created_at),
   };
 }
@@ -574,6 +578,8 @@ function actSaveUser_(ctx) {
   var role = str_(p.role);
   var active = p.active !== false;
   var pin = str_(p.pin);
+  var email = cleanEmail(p.email);
+  if (str_(p.email) && !email) fail_('BAD_REQUEST', 'כתובת הדוא״ל לא תקינה');
   if (!name) fail_('BAD_REQUEST', 'חסר שם');
   if (phone.length < 9 || phone.length > 10) fail_('BAD_REQUEST', 'מספר טלפון לא תקין');
   if (role !== 'admin' && role !== 'member') fail_('BAD_REQUEST', 'תפקיד לא תקין');
@@ -581,11 +587,13 @@ function actSaveUser_(ctx) {
   var dup = readRows_('Users').some(function (u) { return normalizePhone(u.phone) === phone && str_(u.id) !== str_(p.id); });
   if (dup) fail_('BAD_REQUEST', 'כבר יש משתמש עם מספר הטלפון הזה');
 
+  if (email) ensureColumn_('Users', 'email');
   var id = str_(p.id);
   if (id) {
     mustFind_('Users', id, 'המשתמש');
     if (id === ctx.user.id && (role !== 'admin' || !active)) fail_('BAD_REQUEST', 'אי אפשר להוריד לעצמך הרשאות או להשבית את עצמך');
     var patch = { name: name, phone: phone, role: role, active: active ? 'TRUE' : 'FALSE' };
+    if (p.email !== undefined) patch.email = email; // אפליקציה ישנה לא שולחת דוא״ל, ואסור שתמחק אותו
     if (pin) {
       patch.pin_salt = Utilities.getUuid();
       patch.pin_hash = pinHash_(patch.pin_salt, pin);
@@ -599,7 +607,7 @@ function actSaveUser_(ctx) {
     var salt = Utilities.getUuid();
     insertRow_('Users', {
       id: id, name: name, phone: phone, pin_hash: pinHash_(salt, pin), pin_salt: salt,
-      role: role, active: active ? 'TRUE' : 'FALSE', created_at: nowIso_(), token_ver: newId_(),
+      role: role, active: active ? 'TRUE' : 'FALSE', created_at: nowIso_(), token_ver: newId_(), email: email,
     });
   }
   return publicUser_(findRow_('Users', id));
@@ -1141,6 +1149,15 @@ var WORKER_DOCS_ = {
 };
 
 /** מוסיף עמודות חסרות בסוף הלשונית בשימוש הראשון, בלי להריץ setup() מחדש. */
+function ensureColumn_(table, name) {
+  if (table_(table).headers.indexOf(name) >= 0) return;
+  var sh = sheet_(table);
+  var col = sh.getLastColumn() + 1;
+  sh.getRange(1, col).setValue(name);
+  sh.getRange(colLetter_(col) + ':' + colLetter_(col)).setNumberFormat('@');
+  touched_(table);
+}
+
 function ensureWorkerColumns_(names) {
   var headers = table_('Workers').headers;
   var missing = names.filter(function (n) { return headers.indexOf(n) < 0; });
@@ -1854,7 +1871,9 @@ function actAddRegisterEntry_(ctx) {
     status: v.status || '', data: JSON.stringify(v.data), signer: v.signer, signed: v.strokes ? 'TRUE' : '', file_ids: fileIds.join(','),
     author_id: ctx.user.id, created_at: nowIso_(), client_id: clientId,
   });
-  return registerView_(findRow_('Register', id), userNames_());
+  var view = registerView_(findRow_('Register', id), userNames_());
+  ctx.after = function () { urgentAlert_(view, project); };
+  return view;
 }
 
 /** צירוף קובץ לרישום קיים (למשל תסקיר שהגיע אחרי הבדיקה). הרישום עצמו לא משתנה. */
@@ -1903,4 +1922,127 @@ function actVoidRegisterEntry_(ctx) {
   }
   updateRow_('Register', row.id, { voided_at: nowIso_(), voided_by: ctx.user.id, void_reason: reason });
   return registerView_(findRow_('Register', row.id), userNames_());
+}
+
+// ===================== התראות למנהלים =====================
+
+/** כל מה שחורג עכשיו בכל הפרויקטים הפעילים. key + stage מזהים שלב, כדי שהמייל ידווח על כל שלב פעם אחת. */
+function alertItems_(today) {
+  var warn = getSettings_().warn_days;
+  var projects = {};
+  readRows_('Projects').map(projectView_).forEach(function (p) { if (p.active) projects[p.id] = p; });
+  var resolve = projectResolver_();
+  var out = [];
+  function add(kind, projectId, id, stage, level, title, text, link) {
+    var p = projects[projectId];
+    if (p) out.push({ key: [kind, p.id, id].join(':'), stage: stage, level: level, kind: kind, projectId: p.id, projectName: p.name, title: title || 'ללא שם', text: text, link: link });
+  }
+  function base(id) { return '#/p/' + encodeURIComponent(id); }
+
+  ['Workers', 'Equipment'].forEach(function (sheetName) {
+    var t = table_(sheetName);
+    var cols = expiryColumns(t.headers);
+    var kind = sheetName === 'Workers' ? 'worker' : 'equipment';
+    t.rows.forEach(function (r) {
+      var pid = resolve(r.project_id);
+      if (!projects[pid]) return;
+      var id = str_(r.id);
+      var name = str_(r.name);
+      var link = base(pid) + (kind === 'worker' ? '/workers' : '/equipment');
+      cols.forEach(function (c) {
+        var label = c.slice(EXPIRY_PREFIX.length);
+        if (str_(r[c]) === MISSING_DOC) return add(kind, pid, id + ':' + c, 'missing', 'red', name, 'חסר: ' + label, link);
+        var d = parseDateValue(r[c]);
+        var stage = expiryStage(d, today, warn);
+        if (stage) add(kind, pid, id + ':' + c, stage, stage === 'expired' ? 'red' : 'yellow', name, (stage === 'expired' ? 'פג תוקף: ' : 'עומד לפוג: ') + label + ' (' + dmy_(d) + ')', link);
+      });
+      if (kind !== 'worker') return;
+      var born = parseDateValue(r.birth_date);
+      if (born && !isAdult(born, today)) add(kind, pid, id + ':age', 'underage', 'red', name, 'מתחת לגיל 18', link);
+      if (toBool_(r.foreign_worker) && !splitIds_(r[WORKER_DOCS_.permit.col]).length) add(kind, pid, id + ':permit', 'missing', 'yellow', name, 'חסר צילום אישור עבודה', link);
+    });
+  });
+
+  readRows_('Posts').forEach(function (r) {
+    if (str_(r.type) !== 'issue' || str_(r.status) === 'closed') return;
+    var due = parseDateValue(r.due_date);
+    if (!due || daysBetween(today, due) > 1) return;
+    var late = due < today;
+    add('issue', str_(r.project_id), str_(r.id), late ? 'expired' : 'soon', late ? 'red' : 'yellow',
+      [str_(r.category), str_(r.location)].filter(String).join(' · ') || 'ליקוי', late ? 'ליקוי באיחור, היה לטיפול עד ' + dmy_(due) : 'ליקוי לטיפול עד ' + dmy_(due), '#/post/' + encodeURIComponent(str_(r.id)));
+  });
+
+  var storageOnly = {};
+  readRows_('Equipment').forEach(function (r) { storageOnly[resolve(r.project_id)] = true; });
+  ['Workers', 'Posts'].concat(tableExists_('DailyLogs') ? ['DailyLogs'] : []).forEach(function (n) {
+    readRows_(n).forEach(function (r) { delete storageOnly[resolve(r.project_id)]; });
+  });
+
+  var latest = {};
+  var seen = {};
+  if (tableExists_('Register')) {
+    readRows_('Register').slice().sort(byRegisterDesc_).forEach(function (r) {
+      if (str_(r.voided_at)) return;
+      var e = registerView_(r, {});
+      var key = [e.projectId, e.section, e.subject, e.section === 'roles' || e.section === 'attach' ? e.data.role || e.data.docType || '' : ''].join('|');
+      if (seen[key]) return;
+      seen[key] = true;
+      (latest[e.projectId] = latest[e.projectId] || []).push(e);
+    });
+  }
+  Object.keys(projects).forEach(function (pid) {
+    var list = latest[pid] || [];
+    list.forEach(function (e) {
+      var a = registerAlert(e, today);
+      if (a) add('register', pid, e.section + ':' + e.subject + ':' + (e.data.role || ''), a.stage, a.level, e.subject || REGISTER_TITLES[e.section], (e.subject ? (e.data.role || REGISTER_TITLES[e.section] || 'פנקס כללי') + ': ' : '') + a.text, base(pid) + '/register/' + e.section);
+    });
+    if (!list.length && storageOnly[pid]) return; // מחסן ציוד ולא אתר: אין לו פנקס
+    registerMissing(list).forEach(function (m) {
+      add('register', pid, 'must:' + m.text, 'missing', 'red', 'פנקס כללי', m.text, base(pid) + '/register');
+    });
+  });
+
+  var logs = {};
+  if (tableExists_('DailyLogs')) {
+    readRows_('DailyLogs').forEach(function (r) {
+      var pid = resolve(r.project_id);
+      var d = parseDateValue(r.log_date);
+      if (!d || !projects[pid]) return;
+      if (!logs[pid] || d > logs[pid]) logs[pid] = d;
+      if ((str_(r.status) || 'draft') === 'draft' && d < today) add('log', pid, str_(r.id), 'draft', 'yellow', 'יומן עבודה ' + dmy_(d), 'היומן עוד לא נחתם', '#/log/' + encodeURIComponent(str_(r.id)));
+    });
+  }
+  Object.keys(logs).forEach(function (pid) {
+    var age = daysBetween(logs[pid], today);
+    if (age > 2) add('log', pid, 'last', 'late', 'yellow', 'יומן עבודה', 'לא נפתח יומן כבר ' + age + ' ימים', base(pid) + '/logs');
+  });
+  var reports = {};
+  readRows_('Reports').forEach(function (r) {
+    var d = parseDateValue(r.report_date);
+    var pid = str_(r.project_id);
+    if (d && (!reports[pid] || d > reports[pid])) reports[pid] = d;
+  });
+  Object.keys(reports).forEach(function (pid) {
+    var age = daysBetween(reports[pid], today);
+    if (age > 30) add('report', pid, 'last', 'late', 'yellow', 'דוח ממונה בטיחות', 'הדוח האחרון מלפני ' + age + ' ימים', base(pid) + '/reports');
+  });
+
+  return out.sort(function (a, b) {
+    return (a.level === b.level ? 0 : a.level === 'red' ? -1 : 1) || a.projectName.localeCompare(b.projectName, 'he') || a.title.localeCompare(b.title, 'he');
+  });
+}
+
+function actAlerts_() {
+  var today = todayYmd_();
+  return { today: today, items: alertItems_(today) };
+}
+
+/** תאונה, מקרה מסוכן, הערת מפקח או ציוד שנפסל: מייל מיד. קובץ Alerts.gs נפרד, ובלעדיו האפליקציה עובדת כרגיל. */
+function urgentAlert_(entry, project) {
+  if (typeof sendUrgentAlert_ !== 'function') return;
+  try {
+    sendUrgentAlert_(entry, project);
+  } catch (e) {
+    Logger.log('המייל המיידי לא נשלח: ' + e.message); // הרישום בפנקס כבר נשמר
+  }
 }

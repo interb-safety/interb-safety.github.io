@@ -1,5 +1,6 @@
 import { api, fileUrl } from '../api.js';
 import { quick } from '../live.js';
+import { groupAlerts } from './alerts.js';
 import { getTheme, setTheme } from '../theme.js';
 import { h, icon, topbar, countChips, photo, spinner, errorState, emptyState, fmtDate, daysFrom, sheet, pullToRefresh } from '../dom.js';
 
@@ -115,8 +116,18 @@ export default async function dashboard(root, _p, app) {
   const refreshBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'רענון', onclick: () => load(true) }, icon('refresh'));
   const menuBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'תפריט', onclick: () => menu(app) }, icon('menu'));
 
+  const isAdmin = app.session.user.role === 'admin';
+  const badge = h('span', { class: 'bell-count', hidden: true, 'aria-hidden': 'true' });
+  const bell = isAdmin ? h('a', { class: 'icon-btn bell', href: '#/alerts', 'aria-label': 'התראות', 'data-test': 'bell' }, icon('bell'), badge) : null;
+  function showBell(d) {
+    const red = groupAlerts(d.items).filter((r) => r.level === 'red').length;
+    badge.textContent = red > 99 ? '99+' : String(red);
+    badge.hidden = !red;
+    bell.setAttribute('aria-label', red ? `התראות: ${red} חריגות` : 'התראות');
+  }
+
   root.append(
-    topbar({ title: app.session.settings.app_name, sub: 'סיכום בטיחות', actions: [refreshBtn, menuBtn] }),
+    topbar({ title: app.session.settings.app_name, sub: 'סיכום בטיחות', actions: [bell, refreshBtn, menuBtn].filter(Boolean) }),
     h('main', { class: 'page' }, h('div', { class: 'search-wrap' }, icon('search', 18), search), list)
   );
 
@@ -157,5 +168,7 @@ export default async function dashboard(root, _p, app) {
 
   search.addEventListener('input', draw);
   await load();
-  return pullToRefresh(() => load(true));
+  const loadBell = (force) => (isAdmin ? (force ? api('alerts') : quick('alerts', {}, showBell)).then(showBell).catch(() => {}) : null); // הפעמון לא מעכב את המסך
+  loadBell(false);
+  return pullToRefresh(() => { loadBell(true); return load(true); });
 }

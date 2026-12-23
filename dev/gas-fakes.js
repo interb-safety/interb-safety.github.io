@@ -57,6 +57,9 @@ function createGas(opts = {}) {
     // 'keep-apostrophe': בתא בפורמט טקסט ('@') הגרש נשאר תו רגיל ו-'=' נשאר טקסט.
     sheetsMode: opts.sheetsMode || 'strip-apostrophe',
     lockWaits: 0,
+    mails: [],
+    mailQuota: 100,
+    triggers: [],
     rangeWrites: 0,
     flushes: 0,
     sheetOpens: 0,
@@ -322,7 +325,19 @@ function createGas(opts = {}) {
         getProperties: () => ({ ...state.props }),
       }),
     },
-    Session: { getScriptTimeZone: () => 'Asia/Jerusalem' },
+    Session: { getScriptTimeZone: () => 'Asia/Jerusalem', getEffectiveUser: () => ({ getEmail: () => 'owner@example.com' }) },
+    MailApp: {
+      getRemainingDailyQuota: () => state.mailQuota,
+      sendEmail: (m) => { state.mails.push(m); },
+    },
+    ScriptApp: {
+      getProjectTriggers: () => state.triggers.slice(),
+      deleteTrigger: (t) => { state.triggers = state.triggers.filter((x) => x !== t); },
+      newTrigger: (fn) => {
+        const b = { timeBased: () => b, everyDays: () => b, atHour: () => b, inTimezone: () => b, create: () => { const t = { getHandlerFunction: () => fn }; state.triggers.push(t); return t; } };
+        return b;
+      },
+    },
     Logger: { log: () => {} },
     MimeType: { JPEG: 'image/jpeg', PNG: 'image/png', PDF: 'application/pdf' },
   };

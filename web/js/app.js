@@ -9,6 +9,7 @@ const ROUTES = [
   [/^#\/p\/([^/]+)\/new\/(issue|doc)$/, () => import('./views/newpost.js')],
   [/^#\/post\/([^/]+)$/, () => import('./views/post.js')],
   [/^#\/log\/([^/]+)$/, () => import('./views/log.js')],
+  [/^#\/alerts$/, () => import('./views/alerts.js'), { admin: true }],
   [/^#\/admin(?:\/(users|projects))?$/, () => import('./views/admin.js'), { admin: true }],
 ];
 

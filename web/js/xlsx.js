@@ -61,13 +61,14 @@ export function peopleFromRows(rows) {
   const find = (test) => rows[head].findIndex(test);
   const nameAt = find(isName);
   const phoneAt = find((c) => /נייד/.test(c)) >= 0 ? find((c) => /נייד/.test(c)) : find((c) => /טלפון/.test(c));
+  const mailAt = find((c) => /דוא|מייל|mail/i.test(c));
   const jobAt = find((c) => /תפקיד/.test(c));
   const seen = new Set();
   return rows.slice(head + 1).filter((r) => r[nameAt]).map((r) => {
     const phone = phoneDigits(r[phoneAt]);
     const problem = !phone ? 'חסר מספר נייד' : !/^05\d{8}$/.test(phone) ? 'מספר נייד לא תקין' : seen.has(phone) ? 'המספר מופיע פעמיים' : '';
     seen.add(phone);
-    return { name: r[nameAt].replace(/\s+/g, ' ').slice(0, 80), phone, job: r[jobAt] || '', problem };
+    return { name: r[nameAt].replace(/\s+/g, ' ').slice(0, 80), phone, job: r[jobAt] || '', email: /^\S+@\S+\.\S+$/.test(r[mailAt] || '') ? r[mailAt].toLowerCase() : '', problem };
   });
 }
 

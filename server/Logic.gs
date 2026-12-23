@@ -289,9 +289,82 @@ function normalizeDailyLog(p) {
   };
 }
 
+// ===================== התראות =====================
+
+/** כל כמה זמן חוזרים על בדיקה בפנקס. חייב להתאים ל-every בקובץ web/js/register-def.js (יש על זה בדיקה). */
+var REGISTER_EVERY = {
+  equip6: { months: 6 }, equip14: { months: 14 }, equip26: { months: 26 }, rcdWeek: { days: 7 }, rcdQuarter: { months: 3 }, panelYear: { months: 12 },
+  excavation: { days: 1 }, scaffold: { days: 7 }, hoistCheck: { days: 7 }, machineGuard: { days: 1 }, siteControl: { days: 30 },
+};
+var REGISTER_TITLES = {
+  roles: 'מינוי', equip6: 'ציוד שנבדק כל 6 חודשים', equip14: 'מכונת הרמה', equip26: 'קולט אוויר', hoistTower: 'מגדל הרמה: בודק מוסמך',
+  electricFirst: 'מתקן חשמל ארעי', rcdWeek: 'מפסק מגן: לחצן', rcdQuarter: 'מפסק מגן: מכשיר', panelYear: 'לוח חשמל', excavation: 'חפירה',
+  scaffold: 'פיגום', hoistCheck: 'מגדל הרמה', liftDevice: 'התקן הרמה', machineGuard: 'גידור מכונה', siteControl: 'בקרת מנהל האתר', heights: 'הסמכה לעבודה בגובה',
+};
+var REGISTER_SAFETY_PLAN = 'תוכנית בטיחות מאושרת (תקנות 1א, 2)';
+
+function addMonths(ymd, n) {
+  var p = ymd.split('-').map(Number);
+  var last = new Date(Date.UTC(p[0], p[1] + n, 0)).getUTCDate();
+  return new Date(Date.UTC(p[0], p[1] - 1 + n, Math.min(p[2], last))).toISOString().slice(0, 10);
+}
+function dmy_(ymd) {
+  return ymd.split('-').reverse().join('.');
+}
+
+/** שלב של תאריך תוקף: expired / week / soon, או '' כשהכול תקין. */
+function expiryStage(ymd, today, warnDays) {
+  if (!ymd) return '';
+  if (ymd < today) return 'expired';
+  var left = daysBetween(today, ymd);
+  return left <= 7 ? 'week' : left <= warnDays ? 'soon' : '';
+}
+
+/** מצב של פריט בפנקס לפי הרישום האחרון שלו: { level, stage, text } או null. אותם כללים כמו entryState באפליקציה. */
+function registerAlert(entry, today) {
+  if (entry.endedOn || entry.voidedAt) return null;
+  if (entry.section !== 'formwork' && entry.status === 3) return { level: 'red', stage: 'unfit', text: 'לא כשיר, אסור לשימוש' };
+  if (entry.section !== 'formwork' && entry.status === 2) return { level: 'red', stage: 'repair', text: 'טעון תיקון' };
+  var every = REGISTER_EVERY[entry.section];
+  if (every) {
+    if (every.days === 1) return entry.date < today ? { level: 'yellow', stage: 'daily', text: 'צריך לבדוק היום, לפני תחילת העבודה' } : null;
+    var next = every.days ? addDays(entry.date, every.days) : addMonths(entry.date, every.months);
+    var own = entry.data && entry.data.next;
+    if (own && own < next) next = own;
+    if (next < today) return { level: 'red', stage: 'expired', text: 'עבר מועד הבדיקה (' + dmy_(next) + ')' };
+    if (next <= addDays(today, every.days ? 1 : 30)) return { level: 'yellow', stage: 'soon', text: 'צריך לבדוק עד ' + dmy_(next) };
+    return null;
+  }
+  var exp = entry.data && entry.data.expires;
+  if (!exp) return null;
+  if (exp < today) return { level: 'red', stage: 'expired', text: 'פג תוקף ב־' + dmy_(exp) };
+  return exp <= addDays(today, 30) ? { level: 'yellow', stage: 'soon', text: 'בתוקף עד ' + dmy_(exp) } : null;
+}
+
+/** רישומי חובה שעוד אין בפנקס של האתר. אותם כללים כמו missingItems באפליקציה. */
+function registerMissing(latest) {
+  var live = latest.filter(function (e) { return !e.endedOn; });
+  var has = function (section, test) { return live.some(function (e) { return e.section === section && (!test || test(e)); }); };
+  var role = function (r) { return { section: 'roles', text: 'חסר מינוי: ' + r, ok: has('roles', function (e) { return e.data.role === r; }) }; };
+  var site = live.filter(function (e) { return e.section === 'identity'; })[0];
+  var list = [{ section: 'identity', text: 'חסרים פרטי היזם, המבצע והאתר', ok: has('identity') }, role('מנהל עבודה')];
+  if (site && Number(site.data.area) >= 15000) list.push(role('מנהל אתר'));
+  return list.concat([
+    role('בקר בטיחות'), role('ממונה על ארגז עזרה ראשונה'),
+    { section: 'attach', text: 'חסרה תוכנית בטיחות מאושרת', ok: has('attach', function (e) { return e.data.docType === REGISTER_SAFETY_PLAN; }) },
+    { section: 'siteControl', text: 'עוד לא נרשמה בקרה חודשית', ok: has('siteControl') },
+  ]).filter(function (x) { return !x.ok; });
+}
+
+function cleanEmail(v) {
+  var s = String(v === null || v === undefined ? '' : v).trim().toLowerCase();
+  return s.length <= 120 && /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) ? s : '';
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     normalizeDailyLog: normalizeDailyLog,
+    REGISTER_EVERY: REGISTER_EVERY, expiryStage: expiryStage, registerAlert: registerAlert, registerMissing: registerMissing, cleanEmail: cleanEmail,
     normalizePhone: normalizePhone,
     parseDateValue: parseDateValue,
     addDays: addDays,

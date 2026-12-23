@@ -32,7 +32,7 @@ export default async function admin(root, [tab = 'projects'], app) {
         list.replaceChildren(
           h('label', { class: 'btn btn-ghost btn-block doc-pick' }, icon('upload', 20), 'הוספת משתמשים מאקסל', file),
           ...users.map((u) =>
-            row(u.name, u.phone, [h('span', { class: 'badge' }, u.role === 'admin' ? 'מנהל' : 'חבר צוות'), u.active ? null : h('span', { class: 'badge off' }, 'מושבת')], () => editUser(u))
+            row(u.name, [u.phone, u.email].filter(Boolean).join(' · '), [h('span', { class: 'badge' }, u.role === 'admin' ? 'מנהל' : 'חבר צוות'), u.active ? null : h('span', { class: 'badge off' }, 'מושבת')], () => editUser(u))
           )
         );
       } else {
@@ -91,6 +91,7 @@ export default async function admin(root, [tab = 'projects'], app) {
   function editUser(u) {
     const name = h('input', { type: 'text', maxlength: '80', value: u ? u.name : '', required: true });
     const phone = h('input', { type: 'tel', inputmode: 'tel', dir: 'ltr', value: u ? u.phone : '', required: true });
+    const email = h('input', { type: 'email', inputmode: 'email', dir: 'ltr', maxlength: '120', value: u ? u.email || '' : '' });
     const role = h('select', null, h('option', { value: 'member', selected: !u || u.role === 'member' }, 'חבר צוות'), h('option', { value: 'admin', selected: u && u.role === 'admin' }, 'מנהל'));
     const active = h('input', { type: 'checkbox', checked: u ? u.active : true });
     const pin = h('input', { type: 'password', inputmode: 'numeric', maxlength: '6', autocomplete: 'new-password', dir: 'ltr' });
@@ -108,7 +109,7 @@ export default async function admin(root, [tab = 'projects'], app) {
           if (pin.value && !/^\d{4,6}$/.test(pin.value)) return (err.textContent = 'קוד אישי: 4–6 ספרות.');
           try {
             await busy(save, 'שומר…', () =>
-              api('saveUser', { id: u ? u.id : '', name: name.value.trim(), phone: phone.value, role: role.value, active: active.checked, pin: pin.value })
+              api('saveUser', { id: u ? u.id : '', name: name.value.trim(), phone: phone.value, role: role.value, active: active.checked, pin: pin.value, email: email.value.trim() })
             );
             s.close();
             toast('המשתמש נשמר');
@@ -121,6 +122,7 @@ export default async function admin(root, [tab = 'projects'], app) {
       },
       field('שם', name),
       field('מספר טלפון', phone),
+      field('דוא״ל (לא חובה)', email, 'מנהל עם דוא״ל מקבל התראות במייל'),
       field('תפקיד', role, 'מנהל יכול להוסיף פרויקטים ומשתמשים'),
       field(u ? 'קוד חדש (לא חובה)' : 'קוד אישי', pin, '4–6 ספרות. מוסרים אותו לעובד באופן אישי.'),
       h('label', { class: 'check' }, active, 'משתמש פעיל'),

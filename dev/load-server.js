@@ -9,7 +9,7 @@ const SERVER_DIR = path.join(__dirname, '..', 'server');
 function loadServer(opts = {}) {
   const gas = createGas(opts);
   const ctx = vm.createContext({ ...gas.globals, console });
-  for (const f of ['Logic.gs', 'Code.gs']) {
+  for (const f of ['Logic.gs', 'Code.gs', 'Alerts.gs']) {
     vm.runInContext(fs.readFileSync(path.join(SERVER_DIR, f), 'utf8'), ctx, { filename: f });
   }
   function call(action, payload, token) {

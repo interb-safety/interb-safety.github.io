@@ -15,10 +15,16 @@ export async function importUsers(file, onDone) {
   const s = sheet('הוספת משתמשים מאקסל', box);
   s.el.classList.add('sheet-tall');
   let people;
+  let noMail = [];
   try {
     const [rows, users] = await Promise.all([file.arrayBuffer().then(readFirstSheet), api('listUsers')]);
     const known = new Set(users.map((u) => phoneDigits(u.phone)));
     people = peopleFromRows(rows).map((p) => ({ ...p, problem: p.problem || (known.has(p.phone) ? 'כבר רשום, לא ישתנה' : ''), role: 'member', state: '' }));
+    // מי שכבר רשום בלי דוא״ל: משלימים אותו מהקובץ, בלי לגעת בקוד ובהרשאה
+    noMail = people.flatMap((p) => {
+      const u = p.email && users.find((x) => p.phone && phoneDigits(x.phone) === p.phone && !x.email);
+      return u ? [{ ...u, email: p.email }] : [];
+    });
     const taken = new Set();
     people.forEach((p) => { // מי שכבר מופיע בלי טלפון מהמערכת הקודמת יופעל, ולא ייווצר פעמיים
       const old = p.problem ? null : oldUserFor(p.name, users);
@@ -38,6 +44,16 @@ export async function importUsers(file, onDone) {
     go.disabled = !n;
   };
 
+  const addMails = noMail.length ? h('button', { class: 'btn btn-ghost btn-block', type: 'button', 'data-test': 'add-mails', onclick: async () => {
+    err.textContent = '';
+    try {
+      await busy(addMails, 'שומר…', async () => { while (noMail.length) { await api('saveUser', noMail[0]); noMail.shift(); } });
+      addMails.remove();
+      toast('הדוא״ל נשמר');
+      onDone();
+    } catch (e) { err.textContent = e.message; }
+  } }, `השלמת דוא״ל ל־${noMail.length} רשומים`) : null;
+
   const rows = ready.map((p) => {
     p.box = h('input', { type: 'checkbox', checked: true, onchange: count });
     p.select = h('select', { 'aria-label': `הרשאה של ${p.name}`, onchange: (e) => { p.role = e.target.value; } }, h('option', { value: 'member' }, 'חבר צוות'), h('option', { value: 'admin' }, 'מנהל'));
@@ -52,7 +68,7 @@ export async function importUsers(file, onDone) {
     ready.length ? h('div', { class: 'row-actions' },
       h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => ready.forEach((p) => setRole(p, 'member')) }, 'כולם חברי צוות'),
       h('button', { class: 'btn btn-ghost', type: 'button', 'data-test': 'all-admin', onclick: () => ready.forEach((p) => setRole(p, 'admin')) }, 'כולם מנהלים')) : null,
-    ready.length ? h('div', { class: 'import-list' }, rows) : null, ...skippedList, err, ready.length ? go : null].filter(Boolean));
+    ready.length ? h('div', { class: 'import-list' }, rows) : null, ...skippedList, addMails, err, ready.length ? go : null].filter(Boolean));
   count();
 
   go.addEventListener('click', async () => {
@@ -67,7 +83,7 @@ export async function importUsers(file, onDone) {
         try {
           // ניסיון קודם שנקטע אולי נשמר בשרת: מאתרים את המשתמש וקובעים לו את אותו קוד
           const old = !p.id && p.state === 'failed' ? (await api('listUsers')).find((u) => phoneDigits(u.phone) === p.phone) : null;
-          await api('saveUser', { id: p.id || (old ? old.id : ''), name: p.name, phone: p.phone, role: p.role, active: true, pin: p.pin });
+          await api('saveUser', { id: p.id || (old ? old.id : ''), name: p.name, phone: p.phone, role: p.role, active: true, pin: p.pin, email: p.email });
           p.state = 'saved';
         } catch (e) {
           p.state = 'failed';
