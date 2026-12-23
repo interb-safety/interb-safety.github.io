@@ -3,6 +3,7 @@ import { h, icon, field, sheet, toast, confirmDialog, spinner, errorState, empty
 import { quick } from '../live.js';
 import { workerDocsField } from './workerdocs.js';
 import { showCerts } from './certs.js';
+import { openInduction } from './induction.js';
 
 const KINDS = {
   workers: {
@@ -26,6 +27,8 @@ const FILTERS = [
 ];
 export const firstCall = (projectId, kind) => ['listRecords', { kind, projectId }];
 
+const INDUCTION_COL = 'תוקף הדרכת בטיחות';
+const NEED_ID = 'כדי לחתום על הדרכת הבטיחות צריך ת״ז או דרכון.';
 const MIN_AGE = 18;
 /** מי שנולד עד התאריך הזה (כולל) הוא היום בן 18 ומעלה. */
 const adultCutoff = () => {
@@ -150,15 +153,29 @@ export default async function records(main, { project, kind }, app) {
     // הרשומה העדכנית מהרשימה: אולי נוסף לה קובץ מאז שהטופס נפתח
     const present = docs && r ? h('button', { class: 'btn btn-primary btn-block certs-btn', type: 'button', onclick: () => showCerts(data.records.find((x) => x.id === r.id) || r, data.expiryColumns, project) },
       icon('file', 20), 'הצגת תעודות') : null;
+    const induct = docs && r ? h('button', { class: 'btn btn-ghost btn-block certs-btn', type: 'button', onclick: () => {
+      if (!r.values.id_number) return (err.textContent = `${NEED_ID} מלאו אותו ולחצו על שמירה.`), err.scrollIntoView({ block: 'center' });
+      openInduction(r, project, app.session.user.name, (rec) => {
+        r = rec; // הטופס הפתוח ממשיך מהמצב החדש, בלי למחוק מה שהוקלד
+        showSaved(rec);
+        docs.cert.refresh(rec);
+        if (dates[INDUCTION_COL]) dates[INDUCTION_COL].value = rec.expiries[INDUCTION_COL] || '';
+      });
+    } }, icon('edit', 20), 'הדרכת בטיחות וחתימה') : null;
+    const saveSign = isNewWorker ? h('button', { class: 'btn btn-ghost btn-block', type: 'submit' }, 'שמירה והדרכת בטיחות עם חתימה') : null;
     const s = sheet(
       r ? K.edit : K.add,
       present,
+      induct,
       h('form', {
         novalidate: true,
         async onsubmit(e) {
           e.preventDefault();
           err.textContent = '';
           if (!inputs.name.value.trim()) return (err.textContent = 'חסר שם.');
+          const thenSign = !!saveSign && e.submitter === saveSign;
+          if (thenSign && !inputs.id_number.value.trim()) return (err.textContent = NEED_ID);
+          const btn = thenSign ? saveSign : save;
           const birth = inputs.birth_date ? inputs.birth_date.value : '';
           if (isNewWorker && !birth) return (err.textContent = 'חסר תאריך לידה.');
           if (birth && birth > adultCutoff() && (!r || birth !== r.values.birth_date)) return (err.textContent = `העובד מתחת לגיל ${MIN_AGE}. אי אפשר להקים אותו במערכת.`);
@@ -175,20 +192,21 @@ export default async function records(main, { project, kind }, app) {
           });
           let stored = false;
           try {
-            const rec = await busy(save, 'שומר…', () => api('saveRecord', { kind, projectId: project.id, id: savedId, values, expiries }));
+            const rec = await busy(btn, 'שומר…', () => api('saveRecord', { kind, projectId: project.id, id: savedId, values, expiries }));
             savedId = rec.id;
             stored = true;
             showSaved(rec);
-            if (docs) await docs.cert.upload(savedId, save);
-            if (docs && inputs.foreign_worker && inputs.foreign_worker.checked) await docs.permit.upload(savedId, save);
+            if (docs) await docs.cert.upload(savedId, btn);
+            if (docs && inputs.foreign_worker && inputs.foreign_worker.checked) await docs.permit.upload(savedId, btn);
             s.close();
             toast('נשמר');
             load();
+            if (thenSign) openInduction(rec, project, app.session.user.name, showSaved);
           } catch (e2) {
             err.textContent = stored ? `הפרטים נשמרו, אבל קובץ לא עלה. ${e2.message} אפשר ללחוץ שוב על שמירה.` : e2.message;
           }
         },
-      }, fields, dateFields.length ? h('div', { class: 'grid-2' }, dateFields) : null, docs && docs.cert.el, err, h('div', { class: 'row-actions' }, save, del))
+      }, fields, dateFields.length ? h('div', { class: 'grid-2' }, dateFields) : null, docs && docs.cert.el, err, h('div', { class: 'row-actions' }, save, del), saveSign)
     );
     if (del) {
       del.addEventListener('click', async () => {

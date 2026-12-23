@@ -167,6 +167,12 @@ export function workerDocsField(doc, worker, onChange, columns = []) {
 
   return {
     el,
+    /** העובד עודכן מחוץ לאזור הזה (נחתמה הדרכה). */
+    refresh(rec) {
+      saved = rec[K.ids] || [];
+      labels = rec.docLabels || {};
+      draw();
+    },
     /** מעלה את מה שממתין. קובץ שעלה יורד מהרשימה, כך שניסיון חוזר ממשיך מהמקום שנעצר. */
     async upload(workerId, btn) {
       while (pending.length) {

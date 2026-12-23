@@ -714,6 +714,29 @@ button.cert-row:active { background: var(--cell-press); }
 .cert-text span { font-size: 14px; color: var(--label-2); }
 .cert-text .green { color: var(--green-ink); }
 .cert-text .red { color: var(--red-ink); }
+
+/* הדרכת בטיחות וחתימה */
+.lang-list { background: var(--field); border-radius: var(--r); overflow: hidden; margin-bottom: 18px; }
+.lang-list .cert-row { min-height: 60px; }
+.lang-list strong { font-size: 20px; }
+.induction { margin-top: 12px; font-size: 17px; line-height: 1.55; text-align: start; }
+.induction h2 { font-size: 24px; line-height: 1.3; margin: 0 0 14px; }
+.induction h3 { font-size: 20px; line-height: 1.35; margin: 26px 0 10px; }
+.induction h4 { font-size: 17px; line-height: 1.4; margin: 18px 0 8px; }
+.induction p { margin: 0 0 9px; }
+.induction p.sub { padding-inline-start: 18px; }
+.induction dl { margin: 0 0 14px; background: var(--field); border-radius: var(--r); padding: 4px 16px; }
+.induction dl > div { padding: 9px 0; }
+.induction dl > div + div { border-top: 0.5px solid var(--sep); }
+.induction dt { font-size: 14px; color: var(--label-2); }
+.induction dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.induction-agree { align-items: flex-start; padding-block: 13px; }
+.induction-agree input { flex: none; margin-top: 3px; }
+.sign-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 8px; }
+.sign-pad { position: relative; background: #fff; border: 1.5px solid var(--sep); border-radius: var(--r); overflow: hidden; margin-bottom: 14px; aspect-ratio: 1 / 0.42; }
+.sign-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.sign-hint { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; text-align: center; color: #6b6b70; pointer-events: none; }
+.sign-hint[hidden] { display: none; }
 .record .r-doc { flex: none; align-self: center; color: var(--label-2); display: grid; }
 .progress { font-weight: 500; font-size: 15px; color: var(--label-2); text-align: center; min-height: 1.5em; }
 

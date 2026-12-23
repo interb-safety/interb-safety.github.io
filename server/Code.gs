@@ -186,6 +186,7 @@ var ACTIONS = {
   getWorkerDoc: { auth: 'user', fn: actGetWorkerDoc_ },
   removeWorkerDoc: { auth: 'user', write: true, fn: actRemoveWorkerDoc_ },
   setWorkerDocLabel: { auth: 'user', write: true, fn: actSetWorkerDocLabel_ },
+  signInduction: { auth: 'user', write: true, fn: actSignInduction_ },
   listReports: { auth: 'user', fn: actListReports_ },
   addReport: { auth: 'user', write: true, fn: actAddReport_ },
   listLogs: { auth: 'user', fn: actListLogs_ },
@@ -1212,6 +1213,42 @@ function setWorkerDocs_(workerId, col, ids) {
   var patch = {};
   patch[col] = ids.join(',');
   updateRow_('Workers', workerId, patch);
+}
+
+// הדרכת בטיחות שנחתמה על המסך: טופס PDF בתעודות העובד, ותוקף לשנה
+var INDUCTION_LABEL_ = 'הדרכת בטיחות';
+var INDUCTION_OLD_LABEL_ = 'הדרכת בטיחות קודמת';
+var INDUCTION_DAYS_ = 365;
+var INDUCTION_LANGS_ = { he: 'עברית', ar: 'ערבית', ru: 'רוסית', hi: 'הינדי', uz: 'אוזבקית' };
+
+function actSignInduction_(ctx) {
+  var p = ctx.payload;
+  var lang = str_(p.lang);
+  if (!Object.prototype.hasOwnProperty.call(INDUCTION_LANGS_, lang)) fail_('BAD_REQUEST', 'שפה לא תקינה');
+  var worker = mustFind_('Workers', p.workerId, 'העובד');
+  if (!str_(worker.id_number)) fail_('BAD_REQUEST', 'חסר לעובד ת״ז או דרכון');
+  var cache = CacheService.getScriptCache();
+  var sentKey = str_(p.clientId) ? 'doc:' + str_(p.clientId).slice(0, 40) : '';
+  if (sentKey && cache.get(sentKey)) return workerView_(worker.id);
+  var project = activeProject_(worker.project_id);
+  var ids = splitIds_(worker[WORKER_DOCS_.cert.col]);
+  if (ids.length >= MAX_WORKER_DOCS) fail_('BAD_REQUEST', 'לעובד כבר יש ' + MAX_WORKER_DOCS + ' תעודות. צריך להסיר אחת לפני חתימה חדשה');
+  var bytes = decodeFile_(p.base64, 'application/pdf', ['application/pdf'], 20 * 1024 * 1024);
+  ensureWorkerColumns_([WORKER_DOCS_.cert.col, DOC_LABELS_COL_, 'תוקף ' + INDUCTION_LABEL_]);
+  var file = projectFolder_(project).createFile(Utilities.newBlob(bytes, 'application/pdf', INDUCTION_LABEL_ + ' ' + str_(worker.name) + ' ' + fileStamp_() + '.pdf'));
+  // השעה והמדריך לפי השרת, בלי תלות בשעון של הטלפון
+  file.setDescription('נחתם על המסך ב-' + nowIso_() + '. מדריך: ' + ctx.user.name + '. שפה: ' + INDUCTION_LANGS_[lang]);
+  // הטופס הקודם נשאר, בשם אחר, כדי שהתוקף החדש לא יוצג לידו
+  var labels = docLabels_(worker);
+  Object.keys(labels).forEach(function (id) { if (labels[id] === INDUCTION_LABEL_) labels[id] = INDUCTION_OLD_LABEL_; });
+  labels[file.getId()] = INDUCTION_LABEL_;
+  var patch = {};
+  patch[WORKER_DOCS_.cert.col] = ids.concat(file.getId()).join(',');
+  patch[DOC_LABELS_COL_] = JSON.stringify(labels);
+  patch['תוקף ' + INDUCTION_LABEL_] = addDays(todayYmd_(), INDUCTION_DAYS_);
+  updateRow_('Workers', worker.id, patch);
+  if (sentKey) cache.put(sentKey, '1', 21600);
+  return workerView_(worker.id);
 }
 
 function actAddWorkerDoc_(ctx) {

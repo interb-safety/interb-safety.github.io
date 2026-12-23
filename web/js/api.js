@@ -74,7 +74,7 @@ const RECORDS = ['listRecords', 'dashboard'];
 /** אילו עותקים מתבטלים אחרי כל פעולת שמירה. */
 const WRITES = {
   createPost: POSTS, addComment: POSTS, closePost: POSTS, reopenPost: POSTS,
-  saveRecord: RECORDS, deleteRecord: RECORDS, addWorkerDoc: RECORDS, removeWorkerDoc: RECORDS, setWorkerDocLabel: RECORDS,
+  saveRecord: RECORDS, deleteRecord: RECORDS, addWorkerDoc: RECORDS, removeWorkerDoc: RECORDS, setWorkerDocLabel: RECORDS, signInduction: RECORDS,
   addReport: ['listReports', 'dashboard'],
   saveLog: LOGS, signLog: LOGS, approveLog: LOGS, reopenLog: LOGS, attachLogFile: LOGS, deleteLog: LOGS,
   saveProject: ['getProject', 'dashboard'], saveUser: [...READS],

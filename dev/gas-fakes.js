@@ -217,6 +217,7 @@ function createGas(opts = {}) {
     getBlob() { return this._blob; }
     getUrl() { return 'https://drive.google.com/file/d/' + this._id + '/view'; }
     setSharing(access) { this._sharing = access; return this; }
+    setDescription(d) { this._description = d; return this; }
     setTrashed(t) { this._trashed = !!t; return this; }
     moveTo(folder) { this._parentId = folder.getId(); return this; }
   }
