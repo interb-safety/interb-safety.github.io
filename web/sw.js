@@ -1,5 +1,5 @@
 // Service worker: האפליקציה נפתחת גם בלי קליטה (הקבצים שמורים), ומתעדכנת לבד כשיש רשת.
-const CACHE = 'interb-safety-v3';
+const CACHE = 'interb-safety-v4';
 const NETWORK_WAIT_MS = 1000; // בקליטה חלשה לא מחכים לרשת יותר מזה אם יש עותק שמור
 const SHELL = [
   './',
@@ -39,7 +39,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -91,7 +91,8 @@ function networkFirst(req) {
       }
     };
     const timer = setTimeout(() => fromCache(req).then(finish), NETWORK_WAIT_MS);
-    fetch(req)
+    // no-cache: שואל את השרת אם הקובץ השתנה. בלי זה הדפדפן מחזיק גרסה ישנה עד 10 דקות אחרי פרסום
+    fetch(req.mode === 'navigate' ? req.url : req, { cache: 'no-cache' })
       .then((res) => {
         clearTimeout(timer);
         if (res.ok) {
