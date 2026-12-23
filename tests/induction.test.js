@@ -58,8 +58,7 @@ test('all languages have every section, and the server accepts each of them', as
     assert.deepEqual(Object.keys(t.ui), Object.keys(he.ui), code);
     assert.deepEqual(t.declaration.map((x) => x.split(' ')[0]), he.declaration.map((x) => x.split(' ')[0]), code);
     assert.equal(t.values.length, 4, code);
-    // ברוסית אין בטופס הרשמי הוראה על "כמעט ונפגע"
-    assert.deepEqual([t.do.length, t.dont.length, t.road.length], [code === 'ru' ? 12 : 13, 11, 3], code);
+    assert.deepEqual([t.do.length, t.dont.length, t.road.length], [13, 11, 3], code);
     assert.ok(inductionBlocks(code).every((b) => b.text && !/undefined/.test(b.text)), code);
   }
 });
