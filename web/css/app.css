@@ -1,0 +1,965 @@
+/* שטח בטוח — שפת עיצוב בהשראת Apple HIG (iOS / iPadOS).
+   צבעי מערכת, רקע מקובץ, רשימות מקובצות, סרגלים שקופים-מטושטשים, גיליונות תחתונים. */
+
+/* ======================================================================
+   1. אסימוני עיצוב (tokens)
+   ====================================================================== */
+:root {
+  /* רקעים — systemGroupedBackground וחבריו */
+  --bg: #f2f2f7;               /* רקע המסך */
+  --bg-elev: #ffffff;          /* תאים, כרטיסים */
+  --bg-sheet: #f2f2f7;         /* רקע גיליון */
+  --field: #ffffff;            /* שדות קלט על רקע מקובץ */
+  --cell-press: #d1d1d6;       /* הדגשת תא בלחיצה */
+
+  /* מילוי (fills) — שקופים, מונחים מעל כל רקע */
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill-2: rgba(118, 118, 128, 0.08);
+  --fill-strong: rgba(120, 120, 128, 0.2);
+  --seg-selected: #ffffff;
+
+  /* טקסט — label / secondaryLabel / tertiaryLabel (מוגברי ניגודיות) */
+  --label: #000000;
+  --label-2: #6c6c70;
+  --label-3: #8e8e93;
+
+  /* קווי הפרדה */
+  --sep: rgba(60, 60, 67, 0.29);
+  --hairline: rgba(0, 0, 0, 0.16);
+
+  /* צבע פעולה — systemBlue */
+  --tint: #35752a;
+  --tint-press: #285c1f;
+  --tint-soft: rgba(84, 150, 64, 0.16);
+  --on-tint: #ffffff;
+
+  /* צבעי מצב: נקודה/פס (--x), טקסט נגיש (--x-ink), רקע עדין (--x-soft) */
+  --red: #ff3b30;
+  --red-ink: #d70015;
+  --red-soft: rgba(255, 59, 48, 0.12);
+  --yellow: #ffb800;
+  --yellow-ink: #9a5b00;
+  --yellow-soft: rgba(255, 184, 0, 0.18);
+  --green: #34c759;
+  --green-ink: #1c7a35;
+  --green-soft: rgba(52, 199, 89, 0.15);
+
+  /* חומרים (materials) */
+  --mat-bar: rgba(249, 249, 249, 0.8);
+  --mat-thick: rgba(255, 255, 255, 0.86);
+  --scrim: rgba(0, 0, 0, 0.4);
+  --stage: #000000;
+
+  /* צללים */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 1px rgba(0, 0, 0, 0.03);
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-seg: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+
+  /* צורה */
+  --r-lg: 16px;
+  --r: 12px;
+  --r-sm: 10px;
+  --r-xs: 8px;
+
+  /* טיפוגרפיה — גופן המערכת, עם גיבוי לעברית */
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Hebrew', 'Segoe UI', system-ui, 'Noto Sans Hebrew', Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Hebrew', 'Segoe UI', system-ui, 'Noto Sans Hebrew', Arial, sans-serif;
+  --font-rounded: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+
+  /* תנועה — עקומת הגיליון של iOS (קפיץ בלי קפיצה), ותגובה מהירה ללחיצה */
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* פריסה */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --tabbar-h: 54px;
+  --nav-h: 52px;
+
+  color-scheme: light;
+}
+
+/* ---------- מצב כהה: לפי בחירה בתפריט, או לפי הגדרת המכשיר ---------- */
+:root[data-theme='dark'] {
+  --bg: #000000;
+  --bg-elev: #1c1c1e;
+  --bg-sheet: #1c1c1e;
+  --field: #1c1c1e;
+  --cell-press: #3a3a3c;
+  --fill: rgba(118, 118, 128, 0.24);
+  --fill-2: rgba(118, 118, 128, 0.18);
+  --fill-strong: rgba(120, 120, 128, 0.36);
+  --seg-selected: #636366;
+  --label: #ffffff;
+  --label-2: #a1a1a6;
+  --label-3: #8e8e93;
+  --sep: rgba(84, 84, 88, 0.65);
+  --hairline: rgba(255, 255, 255, 0.12);
+  --tint: #9fd18b;
+  --on-tint: #14210f;
+  --tint-press: #bde5ad;
+  --tint-soft: rgba(159, 209, 139, 0.2);
+  --red: #ff453a;
+  --red-ink: #ff6961;
+  --red-soft: rgba(255, 69, 58, 0.22);
+  --yellow: #ffd60a;
+  --yellow-ink: #ffd60a;
+  --yellow-soft: rgba(255, 214, 10, 0.17);
+  --green: #30d158;
+  --green-ink: #4ae17a;
+  --green-soft: rgba(48, 209, 88, 0.2);
+  --mat-bar: rgba(22, 22, 24, 0.78);
+  --mat-thick: rgba(44, 44, 46, 0.86);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-card: none;
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-seg: 0 3px 8px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #000000;
+    --bg-elev: #1c1c1e;
+    --bg-sheet: #1c1c1e;
+    --field: #1c1c1e;
+    --cell-press: #3a3a3c;
+    --fill: rgba(118, 118, 128, 0.24);
+    --fill-2: rgba(118, 118, 128, 0.18);
+    --fill-strong: rgba(120, 120, 128, 0.36);
+    --seg-selected: #636366;
+    --label: #ffffff;
+    --label-2: #a1a1a6;
+    --label-3: #8e8e93;
+    --sep: rgba(84, 84, 88, 0.65);
+    --hairline: rgba(255, 255, 255, 0.12);
+    --tint: #9fd18b;
+    --on-tint: #14210f;
+    --tint-press: #bde5ad;
+    --tint-soft: rgba(159, 209, 139, 0.2);
+    --red: #ff453a;
+    --red-ink: #ff6961;
+    --red-soft: rgba(255, 69, 58, 0.22);
+    --yellow: #ffd60a;
+    --yellow-ink: #ffd60a;
+    --yellow-soft: rgba(255, 214, 10, 0.17);
+    --green: #30d158;
+    --green-ink: #4ae17a;
+    --green-soft: rgba(48, 209, 88, 0.2);
+    --mat-bar: rgba(22, 22, 24, 0.78);
+    --mat-thick: rgba(44, 44, 46, 0.86);
+    --scrim: rgba(0, 0, 0, 0.6);
+    --shadow-card: none;
+    --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4);
+    --shadow-seg: 0 3px 8px rgba(0, 0, 0, 0.3);
+    color-scheme: dark;
+  }
+}
+
+/* ======================================================================
+   2. בסיס
+   ====================================================================== */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--label);
+  font: 400 17px/1.41 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 100dvh;
+  transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out);
+}
+h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 700; line-height: 1.2; }
+p { margin: 0; }
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+::placeholder { color: var(--label-3); opacity: 1; }
+:focus-visible { outline: 3px solid var(--tint); outline-offset: 2px; border-radius: 8px; }
+.muted { color: var(--label-2); }
+.ic { display: inline-flex; flex: none; }
+.ic svg { display: block; }
+
+/* ======================================================================
+   3. סרגל ניווט עליון — חומר שקוף ומטושטש, התוכן גולל מתחתיו
+   ====================================================================== */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  padding-top: var(--safe-t);
+  background: var(--mat-bar);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  color: var(--label);
+}
+.topbar-row {
+  display: flex; align-items: center; gap: 4px;
+  min-height: var(--nav-h); padding: 4px 8px; max-width: 1100px; margin: 0 auto;
+}
+.topbar-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar-title h1 {
+  font-size: 17px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.topbar-title p {
+  font-size: 12px; color: var(--label-2); line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.topbar-actions { display: flex; gap: 0; color: var(--tint); }
+
+/* מסך משנה (יש כפתור חזרה): כותרת קומפקטית במרכז, כמו UINavigationBar */
+.topbar-row:has(> a.icon-btn) {
+  display: grid; grid-template-columns: minmax(88px, 1fr) minmax(0, auto) minmax(88px, 1fr);
+}
+.topbar-row:has(> a.icon-btn) > a.icon-btn { justify-self: start; color: var(--tint); }
+.topbar-row:has(> a.icon-btn) .topbar-title { text-align: center; align-items: center; }
+.topbar-row:has(> a.icon-btn) .topbar-actions { justify-self: end; }
+
+/* מסך ראשי (בלי חזרה): כותרת גדולה, עם השורה המשנית מעליה */
+.topbar-row:not(:has(> a.icon-btn)) { padding: 6px 8px 8px 16px; padding-inline: 16px 8px; align-items: flex-end; }
+.topbar-row:not(:has(> a.icon-btn)) .topbar-title { flex-direction: column-reverse; }
+.topbar-row:not(:has(> a.icon-btn)) .topbar-title h1 { font-size: 30px; font-weight: 700; line-height: 1.15; }
+.topbar-row:not(:has(> a.icon-btn)) .topbar-title p {
+  font-size: 13px; font-weight: 600; color: var(--label-2); margin-bottom: 1px;
+}
+
+/* קו השיער שבתחתית הסרגל (היה סרט האזהרה) */
+.hazard { height: 0; border-bottom: 0.5px solid var(--hairline); }
+.login > .hazard { display: none; }
+
+.icon-btn {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px;
+  background: transparent; color: inherit; cursor: pointer; text-decoration: none; flex: none;
+  transition: background-color 0.15s var(--ease-out), transform 0.1s var(--ease-out);
+}
+.icon-btn:hover { background: var(--fill-2); }
+.icon-btn:active { background: var(--fill); transform: scale(0.94); transition-duration: 0s; }
+.icon-btn.is-spinning .ic { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ======================================================================
+   4. עמוד
+   ====================================================================== */
+.page { max-width: 1100px; margin: 0 auto; padding: 12px 16px calc(32px + var(--safe-b)); }
+.page-narrow { max-width: 680px; }
+.has-tabbar .page { padding-bottom: calc(var(--tabbar-h) + 96px + var(--safe-b)); }
+
+/* שדה חיפוש בסגנון UISearchBar */
+.search-wrap { position: relative; margin-bottom: 14px; color: var(--label-3); }
+.search-wrap .ic { position: absolute; inset-inline-start: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.search {
+  width: 100%; height: 40px; padding-block: 0; padding-inline: 36px 12px; border-radius: var(--r-sm); border: 0;
+  background: var(--fill); color: var(--label); font-size: 17px;
+  -webkit-appearance: none; appearance: none;
+}
+.search:focus { outline: none; box-shadow: 0 0 0 3px var(--tint-soft); }
+.search::-webkit-search-cancel-button { filter: grayscale(1); opacity: 0.6; }
+
+/* ======================================================================
+   5. כרטיס פרויקט (מסך הסיכום)
+   ====================================================================== */
+.cards { display: grid; gap: 16px; }
+@media (min-width: 760px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } }
+@media (min-width: 1080px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.project-card {
+  background: var(--bg-elev); border-radius: var(--r-lg); overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+.project-link { display: block; position: relative; text-decoration: none; transition: opacity 0.15s var(--ease-out); }
+.project-link:active { opacity: 0.75; transition-duration: 0s; }
+.cover { aspect-ratio: 16 / 7; background: var(--fill); overflow: hidden; }
+.cover img { width: 100%; height: 100%; object-fit: cover; }
+.cover-empty { height: 100%; display: grid; place-items: center; color: var(--label-3); }
+.project-head { padding: 12px 16px 12px; }
+.project-head h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.project-head p { color: var(--label-2); font-size: 15px; margin-top: 2px; }
+
+/* ציון הבטיחות: טבעת התקדמות על חומר, בפינת התמונה */
+.tag {
+  --ring: var(--label-3);
+  position: absolute; inset-inline-end: 12px; top: 12px;
+  width: 64px; height: 64px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: var(--label);
+  background:
+    radial-gradient(closest-side, var(--mat-thick) 80%, transparent 81% 100%),
+    conic-gradient(var(--ring) calc(var(--score, 0) * 1%), var(--fill-strong) 0);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.tag::before { content: none; }
+.tag-hole { display: none; }
+.tag-score {
+  font-family: var(--font-rounded); font-size: 22px; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+}
+.tag-label { font-size: 10px; font-weight: 600; color: var(--label-2); margin-top: 2px; }
+.tag-green { --ring: var(--green); }
+.tag-yellow { --ring: var(--yellow); }
+.tag-red { --ring: var(--red); }
+.tag-red .tag-score { color: var(--red-ink); }
+
+/* שורות המדדים: רשימה עם קווי הפרדה פנימיים ואייקונים בריבועים צבעוניים */
+.metrics { border-top: 0.5px solid var(--sep); }
+.metric {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 52px; padding: 6px 16px; text-decoration: none; color: var(--label);
+  transition: background-color 0.2s var(--ease-out);
+}
+a.metric:active { background: var(--cell-press); transition-duration: 0s; }
+.metric + .metric::before {
+  content: ''; position: absolute; top: 0; inset-inline-start: 56px; inset-inline-end: 0;
+  border-top: 0.5px solid var(--sep);
+}
+.metric-name { display: inline-flex; align-items: center; gap: 12px; font-weight: 400; font-size: 17px; color: var(--label); }
+.metric-name .ic {
+  width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center;
+  background: var(--tint); color: #fff;
+}
+.metric-name .ic svg { width: 17px; height: 17px; }
+.metric:nth-child(2) .metric-name .ic { background: #5856d6; }
+.metric:nth-child(3) .metric-name .ic { background: #ff9500; }
+.metric:nth-child(4) .metric-name .ic { background: #8e8e93; }
+.metric-report a { font-weight: 500; color: var(--tint); text-decoration: none; font-size: 15px; }
+.metric-report a.is-stale { color: var(--red-ink); }
+.metric-report small { font-size: 13px; }
+.metric-log { text-decoration: none; color: inherit; }
+.metric-log .log-when { font-weight: 500; color: var(--tint); font-size: 15px; }
+.metric-log .log-when.is-stale { color: var(--red-ink); }
+.metric:nth-child(4).metric-log .metric-name .ic { background: #30b0c7; }
+.metric:last-child:not(.metric-log) .metric-name .ic { background: #8e8e93; }
+
+/* מוני מצב (אדום/צהוב/ירוק) */
+.chips { display: inline-flex; gap: 6px; direction: rtl; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 46px; justify-content: center;
+  height: 28px; padding: 0 9px; border-radius: 999px;
+  font-weight: 600; font-variant-numeric: tabular-nums; font-size: 15px;
+}
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.chip-red { background: var(--red-soft); color: var(--red-ink); }
+.chip-red .dot { background: var(--red); }
+.chip-yellow { background: var(--yellow-soft); color: var(--yellow-ink); }
+.chip-yellow .dot { background: var(--yellow); }
+.chip-green { background: var(--green-soft); color: var(--green-ink); }
+.chip-green .dot { background: var(--green); }
+.chip.is-zero { background: transparent; color: var(--label-3); font-weight: 500; }
+.chip.is-zero .dot { opacity: 0.4; }
+
+/* ======================================================================
+   6. כפתורים — קפסולות; משוב מיידי בלחיצה (pointer-down)
+   ====================================================================== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 50px; padding: 0 22px; border-radius: 999px; border: 0;
+  font-size: 17px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap;
+  transition: transform 0.18s var(--ease-out), background-color 0.18s var(--ease-out), opacity 0.18s var(--ease-out);
+}
+.btn:active:not(:disabled) { transform: scale(0.97); transition-duration: 0.06s; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn-primary { background: var(--tint); color: var(--on-tint); }
+.btn-primary:active:not(:disabled) { background: var(--tint-press); }
+.btn-ghost { background: var(--fill); color: var(--tint); }
+.btn-ghost:active:not(:disabled) { background: var(--fill-strong); }
+.btn-danger { background: var(--red-soft); color: var(--red-ink); }
+.btn-danger:active:not(:disabled) { background: var(--red); color: #fff; }
+.btn-block { width: 100%; }
+.row-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.row-actions .btn { flex: 1; }
+
+/* ======================================================================
+   7. טפסים — שדות "מקובצים": כותרת קטנה, תא לבן בלי מסגרת
+   ====================================================================== */
+.field { margin-bottom: 18px; }
+.field label {
+  display: block; font-size: 13px; font-weight: 500; color: var(--label-2);
+  margin-bottom: 6px; padding-inline: 16px;
+}
+.field input, .field select, .field textarea {
+  width: 100%; min-height: 48px; padding: 12px 16px; border-radius: var(--r-sm);
+  border: 0; background: var(--field); color: var(--label); font-size: 17px;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.15s var(--ease-out);
+}
+.field textarea { min-height: 100px; resize: vertical; line-height: 1.4; }
+.field select, .filters select {
+  -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: left 14px center; background-size: 12px;
+  padding-inline-end: 36px;
+}
+.field input[type='date'] { -webkit-appearance: none; appearance: none; text-align: start; }
+.field input[type='file'] { padding: 10px 12px; font-size: 15px; }
+.field input:focus, .field select:focus, .field textarea:focus {
+  outline: none; box-shadow: 0 0 0 3px var(--tint-soft), 0 0 0 1px var(--tint);
+}
+.hint { font-size: 13px; color: var(--label-2); margin-top: 6px; padding-inline: 16px; }
+.form-error { color: var(--red-ink); font-weight: 500; font-size: 15px; min-height: 1.5em; margin: -4px 4px 10px; }
+.check {
+  display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; margin-bottom: 18px;
+  background: var(--field); border-radius: var(--r-sm); box-shadow: var(--shadow-card);
+  font-weight: 400; color: var(--label);
+}
+.check input { width: 22px; height: 22px; accent-color: var(--tint); margin: 0; }
+.grid-2 { display: grid; gap: 0 12px; }
+@media (min-width: 560px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+
+/* בקרה מקטעית (UISegmentedControl) */
+.segmented {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0;
+  padding: 2px; background: var(--fill); border-radius: 10px; margin-bottom: 18px;
+}
+.segmented button {
+  min-height: 40px; border: 0; border-radius: 8px; background: transparent;
+  font-size: 14px; font-weight: 500; color: var(--label); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background-color 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
+}
+.segmented button[aria-pressed='true'] { background: var(--seg-selected); font-weight: 600; box-shadow: var(--shadow-seg); }
+
+/* ======================================================================
+   8. כניסה
+   ====================================================================== */
+.login { min-height: 100dvh; max-width: 420px; margin: 0 auto; padding: calc(64px + var(--safe-t)) 20px 32px; }
+.login-brand { text-align: center; margin-bottom: 32px; }
+.login-mark {
+  display: inline-grid; place-items: center; width: 88px; height: 88px; border-radius: 20px; margin-bottom: 18px;
+  box-shadow: 0 10px 24px rgba(24, 33, 28, 0.28);
+}
+.login-brand h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; }
+.login-brand .login-co { color: var(--tint); font-weight: 700; font-style: italic; font-size: 22px; margin-top: 2px; }
+.login-brand p:not(.login-co) { color: var(--label-2); margin-top: 8px; font-size: 17px; }
+.login-form .btn { margin-top: 6px; }
+.notice { background: var(--yellow-soft); border-radius: var(--r); padding: 16px; }
+.notice p { margin-top: 6px; color: var(--label-2); }
+
+/* ======================================================================
+   9. טעינה / ריק / שגיאה
+   ====================================================================== */
+.loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 48px 0; color: var(--label-2); font-size: 15px; }
+.spin { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--fill-strong); border-top-color: var(--label-2); animation: spin 0.8s linear infinite; }
+.empty { text-align: center; padding: 48px 20px; color: var(--label-2); display: grid; justify-items: center; gap: 14px; font-size: 15px; }
+.empty.is-error { color: var(--red-ink); }
+
+/* ======================================================================
+   10. סרגל לשוניות (UITabBar) וכפתור הוספה
+   ====================================================================== */
+.tabbar {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 25;
+  padding-bottom: var(--safe-b);
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  background: var(--mat-bar);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--hairline);
+}
+.tabbar a {
+  position: relative; display: grid; justify-items: center; align-content: center; gap: 2px;
+  height: var(--tabbar-h); text-decoration: none; color: var(--label-3);
+  font-size: 10.5px; font-weight: 500; letter-spacing: 0.01em;
+  transition: color 0.2s var(--ease-out);
+}
+.tabbar a .ic { transition: transform 0.25s var(--ease-spring); }
+.tabbar a:active .ic { transform: scale(0.88); transition-duration: 0.06s; }
+.tabbar a[aria-current='page'] { color: var(--tint); }
+/* iPad / מחשב: סרגל צף בצורת קפסולה */
+@media (min-width: 760px) {
+  .tabbar {
+    bottom: calc(16px + var(--safe-b)); padding-bottom: 0;
+    inset-inline: 0; margin: 0 auto; max-width: 480px;
+    border: 0.5px solid var(--hairline); border-radius: 26px;
+    box-shadow: var(--shadow-float); overflow: hidden;
+  }
+}
+
+.fab {
+  position: fixed; inset-inline-end: 18px; bottom: calc(var(--tabbar-h) + 18px + var(--safe-b)); z-index: 26;
+  width: 56px; height: 56px; border-radius: 50%; border: 0;
+  background: var(--tint); color: var(--on-tint);
+  display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 6px 16px rgba(53, 117, 42, 0.35), 0 2px 4px rgba(0, 0, 0, 0.12);
+  transition: transform 0.25s var(--ease-spring), background-color 0.2s var(--ease-out);
+}
+.fab .ic svg { width: 26px; height: 26px; }
+.fab:active { transform: scale(0.92); background: var(--tint-press); transition-duration: 0.06s; }
+@media (min-width: 760px) {
+  .fab { inset-inline-end: calc(50% - 330px); bottom: calc(var(--tabbar-h) + 34px + var(--safe-b)); }
+}
+
+/* ======================================================================
+   11. פיד
+   ====================================================================== */
+.filters { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.pill {
+  min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0;
+  background: var(--fill); color: var(--label);
+  font-size: 15px; font-weight: 500; cursor: pointer; white-space: nowrap; flex: none;
+  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.1s var(--ease-out);
+}
+.pill:active { transform: scale(0.96); transition-duration: 0.06s; }
+.pill[aria-pressed='true'] { background: var(--tint); color: var(--on-tint); font-weight: 600; }
+
+/* מסנני הפיד (יש בהם גם בחירת קטגוריה): בקרה מקטעית אמיתית + תפריט */
+.filters:has(> select) {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 0; row-gap: 10px;
+}
+.filters:has(> select)::before {
+  content: ''; grid-row: 1; grid-column: 1 / 4; background: var(--fill); border-radius: 10px;
+}
+.filters:has(> select) > .pill {
+  grid-row: 1; position: relative; margin: 2px; min-height: 36px; border-radius: 8px;
+  background: transparent; color: var(--label); font-size: 14px; font-weight: 500;
+  transition: background-color 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
+}
+.filters:has(> select) > .pill:nth-child(1) { grid-column: 1; }
+.filters:has(> select) > .pill:nth-child(2) { grid-column: 2; }
+.filters:has(> select) > .pill:nth-child(3) { grid-column: 3; }
+.filters:has(> select) > .pill[aria-pressed='true'] { background: var(--seg-selected); color: var(--label); font-weight: 600; box-shadow: var(--shadow-seg); }
+.filters select {
+  min-height: 40px; border-radius: 10px; border: 0; background-color: var(--fill); color: var(--label);
+  padding-inline: 14px 36px; font-size: 15px; font-weight: 500; max-width: 100%;
+}
+.filters:has(> select) > select { grid-row: 2; grid-column: 1 / -1; }
+@media (min-width: 560px) {
+  .filters:has(> select) { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(150px, 210px); column-gap: 0; }
+  .filters:has(> select) > select { grid-row: 1; grid-column: 4; margin-inline-start: 10px; }
+}
+
+/* מסנני עובדים/ציוד (עם מונים): שורת קפסולות נגללת לרוחב */
+.filters:not(:has(> select)) {
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  margin-inline: -16px; padding-inline: 16px; padding-block: 2px;
+  scroll-padding-inline: 16px;
+}
+.filters:not(:has(> select))::-webkit-scrollbar { display: none; }
+
+.post { background: var(--bg-elev); border-radius: var(--r-lg); margin-bottom: 14px; overflow: hidden; box-shadow: var(--shadow-card); }
+.post-head { display: flex; gap: 10px; align-items: center; padding: 12px 16px 0; }
+.post-head .who { flex: 1; min-width: 0; }
+.post-head .who strong { display: block; font-weight: 600; font-size: 15px; }
+.post-head .who time { font-size: 13px; color: var(--label-2); }
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%; color: #fff; display: grid; place-items: center;
+  font-weight: 600; font-size: 15px; flex: none;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.08));
+}
+.status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 13px; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.status-red { background: var(--red-soft); color: var(--red-ink); }
+.status-yellow { background: var(--yellow-soft); color: var(--yellow-ink); }
+.status-green { background: var(--green-soft); color: var(--green-ink); }
+.status-doc { background: var(--fill); color: var(--label-2); }
+.post-body { padding: 10px 16px 14px; display: grid; gap: 6px; }
+.post-body .cat { font-size: 17px; font-weight: 600; font-family: var(--font); }
+.post-body h2.cat { font-size: 22px; font-weight: 700; font-family: var(--font-display); }
+.post-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--label-2); font-size: 14px; }
+.post-meta span { display: inline-flex; align-items: center; gap: 5px; }
+.post-meta .ic { color: var(--label-3); }
+.post-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; }
+.post-text.is-clamped { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.post-photo { position: relative; display: block; background: var(--fill); }
+.post-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.post-photo .more {
+  position: absolute; bottom: 10px; inset-inline-start: 10px; padding: 3px 10px; border-radius: 999px;
+  font-weight: 600; font-size: 13px; color: #fff; background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+img.is-broken { min-height: 120px; background: var(--fill); }
+.post-foot { display: flex; align-items: center; border-top: 0.5px solid var(--sep); }
+.post-foot .count { flex: 1; font-size: 13px; color: var(--label-2); padding: 0 16px; }
+.post-foot button, .post-foot a {
+  min-height: 46px; padding: 0 16px; border: 0; background: transparent;
+  display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 15px;
+  color: var(--tint); cursor: pointer; text-decoration: none; transition: opacity 0.15s var(--ease-out);
+}
+.post-foot a:active, .post-foot button:active { opacity: 0.5; transition-duration: 0s; }
+.post-link { text-decoration: none; display: block; transition: opacity 0.15s var(--ease-out); }
+.post-link:active { opacity: 0.75; transition-duration: 0s; }
+
+.draft {
+  background: var(--yellow-soft); border-radius: var(--r-lg); padding: 14px 16px; margin-bottom: 14px;
+  display: grid; gap: 8px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--yellow) 45%, transparent);
+}
+.draft strong { display: flex; align-items: center; gap: 8px; color: var(--yellow-ink); }
+.draft .row-actions .btn { min-height: 44px; }
+.load-more { display: flex; justify-content: center; margin: 6px 0 20px; }
+
+/* ======================================================================
+   12. פוסט מלא
+   ====================================================================== */
+.gallery { display: grid; gap: 2px; background: var(--stage); }
+.gallery a img { width: 100%; max-height: 72vh; object-fit: contain; background: var(--stage); }
+.details {
+  display: grid; grid-template-columns: auto 1fr; gap: 0; margin: 0 16px 14px; font-size: 15px;
+  background: var(--fill-2); border-radius: var(--r);
+}
+.details dt, .details dd { padding: 10px 14px; border-top: 0.5px solid var(--sep); }
+.details dt:first-of-type, .details dd:first-of-type { border-top: 0; }
+.details dt { color: var(--label-2); padding-inline-end: 6px; }
+.details dd { margin: 0; font-weight: 500; text-align: end; }
+.actions-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 16px; }
+.actions-bar .btn { padding: 0 14px; }
+.comments { padding: 6px 0 0; }
+.comments > h2 { font-size: 22px; font-weight: 700; margin: 20px 4px 12px; }
+.comment {
+  display: flex; gap: 10px; padding: 12px 14px; margin-bottom: 10px;
+  background: var(--bg-elev); border-radius: var(--r-lg); box-shadow: var(--shadow-card);
+}
+.comment .c-body { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.comment .c-body strong { font-size: 15px; font-weight: 600; }
+.comment time { font-size: 12px; color: var(--label-2); }
+.comment .post-text { font-size: 16px; }
+.comment.is-system { background: transparent; box-shadow: inset 0 0 0 0.5px var(--sep); }
+.comment .sys { font-weight: 600; font-size: 15px; display: inline-flex; gap: 6px; align-items: center; }
+.comment.closed .sys { color: var(--green-ink); }
+.comment.reopened .sys { color: var(--yellow-ink); }
+.c-photos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.c-photos img { width: 92px; height: 92px; object-fit: cover; border-radius: var(--r-sm); }
+
+/* שורת כתיבה דביקה — חומר שקוף כמו בהודעות */
+.composer {
+  position: sticky; bottom: 0; z-index: 5;
+  margin-inline: -16px; padding: 10px 16px calc(10px + var(--safe-b));
+  background: var(--mat-bar);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--hairline);
+  display: grid; gap: 8px;
+}
+.composer-row { display: flex; gap: 8px; align-items: flex-end; }
+.composer .thumbs { margin: 0; gap: 8px; }
+.composer .thumb, .composer .add-photo { width: 52px; height: 52px; font-size: 0; gap: 0; }
+.composer .thumb button { width: 24px; height: 24px; }
+.composer textarea {
+  flex: 1; min-height: 44px; max-height: 160px; padding: 10px 16px; border-radius: 22px;
+  border: 0.5px solid var(--sep); background: var(--field); color: var(--label);
+  resize: none; font-size: 17px; line-height: 1.35;
+}
+.composer textarea:focus { outline: none; border-color: var(--tint); box-shadow: 0 0 0 3px var(--tint-soft); }
+.composer .btn { min-height: 44px; padding: 0 18px; }
+
+/* ======================================================================
+   13. תמונות בטופס
+   ====================================================================== */
+.field-title { font-family: var(--font); font-weight: 500; font-size: 13px; color: var(--label-2); margin-bottom: 8px; padding-inline: 16px; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.thumb { position: relative; width: 96px; height: 96px; border-radius: var(--r); overflow: hidden; background: var(--fill); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb button {
+  position: absolute; top: 5px; inset-inline-start: 5px; width: 28px; height: 28px; border-radius: 50%; border: 0;
+  background: rgba(0, 0, 0, 0.5); color: #fff; display: grid; place-items: center; cursor: pointer;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.add-photo {
+  width: 96px; height: 96px; border-radius: var(--r); border: 0;
+  background: var(--tint-soft); color: var(--tint);
+  display: grid; place-items: center; align-content: center; gap: 4px;
+  font-size: 13px; font-weight: 600; cursor: pointer; position: relative;
+  transition: transform 0.18s var(--ease-out);
+}
+.add-photo:active { transform: scale(0.96); transition-duration: 0.06s; }
+.add-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+/* מתג וקבצים בטופס העובד */
+.switch-row {
+  display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 16px; margin-bottom: 18px;
+  background: var(--field); border-radius: var(--r-sm); font-size: 17px; cursor: pointer;
+}
+.switch-row input {
+  -webkit-appearance: none; appearance: none; flex: none; width: 51px; height: 31px; margin: 0; border-radius: 999px;
+  background: var(--fill-strong); position: relative; cursor: pointer; transition: background-color 0.2s var(--ease-out);
+}
+.switch-row input::after {
+  content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 27px; height: 27px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); transition: inset-inline-start 0.2s var(--ease-out);
+}
+.switch-row input:checked { background: var(--green); }
+.switch-row input:checked::after { inset-inline-start: 22px; }
+.switch-row input:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+.doc-list { background: var(--field); border-radius: var(--r); margin-bottom: 10px; overflow: hidden; }
+.doc-row { display: flex; align-items: center; padding-inline-end: 4px; }
+.doc-row + .doc-row { border-top: 1px solid var(--sep); }
+.doc-open {
+  flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border: 0; background: none; color: var(--tint);
+  display: flex; align-items: center; gap: 10px; font: inherit; font-size: 17px; text-align: start; cursor: pointer;
+}
+.doc-open .muted { font-size: 14px; color: var(--label-2); }
+.doc-row .icon-btn { color: var(--red-ink); }
+.doc-actions { display: flex; gap: 10px; }
+.field .doc-pick { display: inline-flex; flex: 1; position: relative; margin: 0; padding: 0 12px; overflow: hidden; font-size: 16px; color: var(--tint); }
+.field .doc-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.field .doc-pick:focus-within { outline: 2px solid var(--tint); outline-offset: 2px; }
+.doc-view img { display: block; width: 100%; max-height: 65vh; object-fit: contain; border-radius: var(--r); margin-bottom: 14px; }
+.record .r-doc { flex: none; align-self: center; color: var(--label-2); display: grid; }
+.progress { font-weight: 500; font-size: 15px; color: var(--label-2); text-align: center; min-height: 1.5em; }
+
+/* ======================================================================
+   14. עורך סימון (תמיד כהה, כמו עורך התמונות של iOS)
+   ====================================================================== */
+.markup {
+  position: fixed; inset: 0; z-index: 60; background: var(--stage); color: #fff;
+  display: grid; grid-template-rows: auto 1fr auto; padding: var(--safe-t) 0 var(--safe-b);
+}
+.markup-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; color: #fff; }
+.markup-bar strong { font-size: 17px; font-weight: 600; }
+.markup-bar p { font-size: 13px; color: rgba(235, 235, 245, 0.6); }
+.markup-stage { display: grid; place-items: center; overflow: hidden; touch-action: none; padding: 6px; }
+.markup-stage canvas { max-width: 100%; max-height: 100%; touch-action: none; background: #000; border-radius: 4px; }
+.markup-tools { display: flex; gap: 8px; padding: 10px 16px; }
+.markup-tools .btn { flex: 1; padding: 0 12px; }
+.markup .btn-ghost { background: rgba(118, 118, 128, 0.32); color: #fff; }
+.markup .btn-ghost:active:not(:disabled) { background: rgba(118, 118, 128, 0.5); }
+.markup .btn-yellow { background: #0a84ff; color: #fff; }
+.markup .btn-yellow:active { background: #409cff; }
+
+/* ======================================================================
+   15. רשימות עובדים/ציוד/דוחות/ניהול — רשימה מקובצת (inset grouped)
+   ====================================================================== */
+.record {
+  position: relative;
+  display: flex; align-items: center; width: 100%; min-height: 60px; margin: 0; padding: 0;
+  background: var(--bg-elev); border: 0; border-radius: 0;
+  text-decoration: none; color: var(--label); cursor: pointer; text-align: start;
+  transition: background-color 0.25s var(--ease-out);
+}
+.record:active { background: var(--cell-press); transition-duration: 0s; }
+.record:first-child { border-start-start-radius: var(--r); border-start-end-radius: var(--r); }
+.record:last-child { border-end-start-radius: var(--r); border-end-end-radius: var(--r); margin-bottom: 8px; }
+.record:only-child { border-radius: var(--r); }
+/* קו הפרדה פנימי */
+.record:not(:last-child)::before {
+  content: ''; position: absolute; bottom: 0; inset-inline-start: 40px; inset-inline-end: 0;
+  border-bottom: 0.5px solid var(--sep); pointer-events: none;
+}
+.record:not(:has(.bar)):not(:last-child)::before { inset-inline-start: 16px; }
+/* חץ גילוי (disclosure chevron) — מצביע שמאלה בעברית */
+.record::after {
+  content: ''; flex: none; width: 8px; height: 14px; margin-inline: 4px 16px; background: var(--label-3); opacity: 0.6;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14'%3E%3Cpath d='M7 1 1 7l6 6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14'%3E%3Cpath d='M7 1 1 7l6 6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* מחוון מצב: נקודה צבעונית בתחילת השורה */
+.record .bar { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-inline: 16px 0; align-self: center; }
+.record .bar.red { background: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+.record .bar.yellow { background: var(--yellow); box-shadow: 0 0 0 3px var(--yellow-soft); }
+.record .bar.green { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+.record .r-main { flex: 1; padding: 11px 14px 11px 8px; padding-inline: 14px 8px; display: grid; gap: 1px; min-width: 0; }
+.record:not(:has(.bar)) .r-main { padding-inline-start: 16px; }
+.record .r-main strong { font-weight: 400; font-size: 17px; }
+.record .r-sub { font-size: 14px; color: var(--label-2); }
+.record .r-exp { font-size: 14px; font-weight: 500; }
+.record .r-exp.red { color: var(--red-ink); }
+.record .r-exp.yellow { color: var(--yellow-ink); }
+.record .r-exp.green { color: var(--green-ink); }
+.section-note { font-size: 13px; color: var(--label-2); margin: 10px 16px 14px; line-height: 1.4; }
+
+/* ======================================================================
+   16. ניהול
+   ====================================================================== */
+.admin-list .record .r-main { padding-block: 12px; }
+.badge {
+  display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+  background: var(--fill); color: var(--label-2); margin-inline-start: 6px; vertical-align: 2px;
+}
+.badge.off { background: var(--red-soft); color: var(--red-ink); }
+
+/* ======================================================================
+   17. גיליון תחתון (sheet) — עולה מלמטה בקפיץ, נסגר באותו מסלול
+   ====================================================================== */
+.backdrop {
+  position: fixed; inset: 0; z-index: 50; background: transparent;
+  display: flex; align-items: flex-end; justify-content: center;
+  transition: background-color 0.2s var(--ease-out);
+}
+.backdrop.is-open { background: var(--scrim); transition-duration: 0.35s; }
+.sheet {
+  --field: var(--bg-elev);
+  position: relative;
+  width: 100%; max-width: 560px; max-height: 92dvh; overflow: auto; overscroll-behavior: contain;
+  background: var(--bg-sheet); border-radius: 14px 14px 0 0;
+  padding: 14px 16px calc(20px + var(--safe-b));
+  box-shadow: 0 -2px 20px rgba(0, 0, 0, 0.12);
+  transform: translateY(100%);
+  transition: transform 0.2s var(--ease-in);
+}
+:root[data-theme='dark'] .sheet { --field: #2c2c2e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .sheet { --field: #2c2c2e; } }
+.backdrop.is-open .sheet { transform: none; transition: transform 0.5s var(--ease-spring); }
+/* ידית גרירה */
+.sheet::before {
+  content: ''; position: absolute; top: 5px; left: 50%; width: 36px; height: 5px; margin-left: -18px;
+  border-radius: 3px; background: var(--fill-strong); z-index: 2;
+}
+.sheet-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 4px 0 10px; margin: 0 -4px 4px; position: sticky; top: -14px; z-index: 1;
+  background: var(--bg-sheet);
+}
+.sheet-head h2 { font-size: 20px; font-weight: 700; padding-inline-start: 4px; }
+.sheet-head .icon-btn { width: 32px; height: 32px; background: var(--fill); color: var(--label-2); }
+.sheet-head .icon-btn .ic svg { width: 16px; height: 16px; stroke-width: 2.6; }
+/* אזור הלחיצה של כפתור הסגירה נשאר 44px */
+.sheet-head .icon-btn { position: relative; }
+.sheet-head .icon-btn::after { content: ''; position: absolute; inset: -6px; }
+.lead { font-size: 17px; margin-bottom: 16px; }
+
+/* iPad / מחשב: גיליון טופס במרכז המסך */
+@media (min-width: 760px) {
+  .backdrop { align-items: center; padding: 24px; }
+  .sheet {
+    border-radius: 16px; max-height: 86dvh; padding-bottom: 20px;
+    box-shadow: var(--shadow-float);
+    transform: translateY(28px) scale(0.97); opacity: 0;
+    transition: transform 0.2s var(--ease-in), opacity 0.2s var(--ease-in);
+  }
+  .backdrop.is-open .sheet { transform: none; opacity: 1; transition: transform 0.45s var(--ease-spring), opacity 0.25s var(--ease-out); }
+  .sheet::before { content: none; }
+}
+
+/* רשימת תפריט — תאים מקובצים עם אייקון צבעוני */
+.menu-list { display: grid; gap: 0; background: var(--field); border-radius: var(--r); overflow: hidden; }
+.menu-item {
+  position: relative;
+  display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; width: 100%;
+  border: 0; border-radius: 0; background: transparent; color: var(--label);
+  text-decoration: none; font-size: 17px; font-weight: 400; cursor: pointer; text-align: start;
+  transition: background-color 0.25s var(--ease-out);
+}
+.menu-item:active { background: var(--cell-press); transition-duration: 0s; }
+.menu-item + .menu-item::before {
+  content: ''; position: absolute; top: 0; inset-inline-start: 56px; inset-inline-end: 0;
+  border-top: 0.5px solid var(--sep);
+}
+.menu-item .ic {
+  width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center;
+  background: var(--tint); color: #fff;
+}
+.menu-item .ic svg { width: 17px; height: 17px; }
+
+/* ======================================================================
+   18. הודעה קופצת (HUD) ומשיכה לרענון
+   ====================================================================== */
+.toast {
+  position: fixed; left: 50%; top: calc(var(--safe-t) + 64px); z-index: 70;
+  transform: translate(-50%, -16px) scale(0.96);
+  max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 999px;
+  background: var(--mat-thick); color: var(--label);
+  -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: var(--shadow-float), inset 0 0 0 0.5px var(--hairline);
+  font-size: 15px; font-weight: 600; text-align: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-in);
+}
+.toast.is-on { opacity: 1; transform: translate(-50%, 0) scale(1); transition: opacity 0.25s var(--ease-out), transform 0.45s var(--ease-spring); }
+.toast.error { color: var(--red-ink); }
+
+.ptr {
+  position: fixed; top: calc(var(--safe-t) + 10px); left: 50%; z-index: 40;
+  transform: translate(-50%, -80px); width: 40px; height: 40px; border-radius: 50%;
+  background: var(--mat-thick); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-float); display: grid; place-items: center; color: var(--label-3);
+}
+.ptr.is-ready { color: var(--tint); }
+
+/* ======================================================================
+   19. בורר מראה (בתפריט)
+   ====================================================================== */
+.theme-switch { margin-top: 22px; }
+.theme-switch p { font-size: 13px; font-weight: 500; color: var(--label-2); margin-bottom: 6px; padding-inline: 16px; }
+.theme-switch .segmented { margin-bottom: 0; }
+
+/* ======================================================================
+   19א. יומן עבודה
+   ====================================================================== */
+.log-cta {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: var(--bg-elev); border-radius: var(--r); padding: 14px 16px; margin-bottom: 18px; box-shadow: var(--shadow-card);
+}
+.log-cta strong { font-size: 17px; font-weight: 600; }
+.log-cta p { font-size: 14px; color: var(--label-2); margin-top: 2px; }
+.log-cta .btn { flex: none; }
+.log-today { margin-bottom: 6px; }
+.log-month { margin-bottom: 14px; }
+.record .r-exp .muted { font-weight: 400; color: var(--label-2); }
+
+.log-page { padding-bottom: 40px; }
+.log-status { display: flex; align-items: flex-start; gap: 12px; margin: 4px 4px 14px; }
+.log-status .status { flex: none; margin-top: 1px; }
+.log-status-text { font-size: 14px; color: var(--label-2); line-height: 1.45; }
+.log-actions { padding: 0 0 16px; }
+.log-actions:has(> :only-child) { grid-template-columns: 1fr; }
+.log-card { background: var(--bg-elev); border-radius: var(--r-lg); margin-bottom: 14px; overflow: hidden; box-shadow: var(--shadow-card); }
+.log-card-title {
+  display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px;
+  font-size: 17px; font-weight: 600; letter-spacing: -0.01em;
+}
+.log-card-aside { margin-inline-start: auto; font-size: 14px; font-weight: 500; color: var(--label-2); }
+.ic-badge { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--tint); color: #fff; flex: none; }
+.ic-badge svg { width: 17px; height: 17px; }
+.log-card .log-details { margin: 0 12px 12px; }
+.log-empty { padding: 0 16px 16px; color: var(--label-2); font-size: 15px; }
+.log-lines { list-style: none; margin: 0; padding: 0 0 4px; }
+.log-lines li { position: relative; padding: 10px 16px 12px; }
+.log-lines li + li::before { content: ''; position: absolute; top: 0; inset-inline: 16px 0; border-top: 0.5px solid var(--sep); }
+.log-line-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.log-line-head strong { font-weight: 500; font-size: 16px; }
+.log-count { flex: none; font-size: 14px; font-weight: 600; color: var(--tint); font-variant-numeric: tabular-nums; }
+.log-line-sub { font-size: 14px; color: var(--label-2); margin-top: 2px; }
+.log-line-text { font-size: 15px; margin-top: 4px; line-height: 1.45; white-space: pre-wrap; }
+.log-posts { padding: 0 12px 12px; }
+.log-posts .record { background: var(--fill-2); }
+.log-posts .record .status { margin-inline-end: 4px; }
+.log-posts .record::after { display: none; }
+.icon-btn.is-disabled { opacity: 0.3; pointer-events: none; }
+.btn-danger-text { color: var(--red-ink); }
+
+/* עורך היומן */
+.sheet.sheet-tall { max-height: 96dvh; }
+.log-copied { background: var(--tint-soft); color: var(--label); border-radius: var(--r-sm); padding: 10px 14px; margin-bottom: 16px; font-size: 14px; }
+.log-edit-section { margin-bottom: 22px; }
+.log-edit-section > h3 { font-size: 13px; font-weight: 600; color: var(--label-2); text-transform: none; padding-inline: 16px; margin-bottom: 8px; }
+.log-edit-section > .hint { padding-inline: 16px; margin: -4px 0 8px; font-size: 13px; color: var(--label-2); }
+.grid-2-always { grid-template-columns: 1fr 1fr; }
+.rows { display: grid; gap: 8px; margin-bottom: 8px; }
+.row-card { display: flex; align-items: flex-start; gap: 4px; background: var(--field); border-radius: var(--r-sm); padding: 8px 4px 8px 8px; padding-inline: 8px 4px; box-shadow: var(--shadow-card); }
+.row-fields { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; min-width: 0; }
+.row-fields input, .row-fields select, .row-fields textarea {
+  width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: var(--r-xs);
+  background: var(--fill-2); color: var(--label); font-size: 16px; font-family: inherit;
+}
+.row-fields textarea { resize: vertical; line-height: 1.4; }
+.row-fields .wide, .row-fields textarea, .row-fields .row-check { grid-column: 1 / -1; }
+.row-fields input:focus, .row-fields select:focus, .row-fields textarea:focus { outline: 2px solid var(--tint); outline-offset: -1px; }
+.row-check { font-size: 15px; padding: 4px 2px; }
+.row-fields .row-check input { width: 22px; height: 22px; min-height: 0; padding: 0; flex: none; background: none; }
+.row-remove { width: 36px; height: 36px; color: var(--label-3); }
+.add-row { width: 100%; min-height: 44px; color: var(--tint); }
+
+/* ======================================================================
+   20. נגישות: פחות תנועה, פחות שקיפות, יותר ניגודיות
+   ====================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+  /* מחווני טעינה ממשיכים להסתובב לאט — זה מידע, לא קישוט */
+  .spin, .icon-btn.is-spinning .ic { animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
+  /* גיליונות: מופיעים בהחלפה במקום להחליק */
+  .sheet { transform: none !important; opacity: 0; }
+  .backdrop.is-open .sheet { opacity: 1; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar, .tabbar, .composer, .toast, .ptr { background: var(--bg-elev); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tag { background: radial-gradient(closest-side, var(--bg-elev) 80%, transparent 81% 100%), conic-gradient(var(--ring) calc(var(--score, 0) * 1%), var(--fill-strong) 0); }
+}
+@media (prefers-contrast: more) {
+  .topbar, .tabbar, .composer { background: var(--bg-elev); }
+  .hazard, .tabbar, .composer { border-color: var(--label-3); }
+  .metric + .metric::before, .record:not(:last-child)::before, .menu-item + .menu-item::before { border-color: var(--label-3); }
+  .field input, .field select, .field textarea, .search { box-shadow: inset 0 0 0 1px var(--sep); }
+}

@@ -1,0 +1,9 @@
+tests/screenshots/
+
+# ייצוא מ-Cemento: פרטים אישיים, לעולם לא בגיט
+cemento-export/
+*.cemento.json
+
+safeguard-export/
+Safeguard-import/
+*.safeguard.json
