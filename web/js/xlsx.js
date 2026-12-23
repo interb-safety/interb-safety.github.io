@@ -80,13 +80,13 @@ export function oldUserFor(name, users) {
   return same.length === 1 ? same[0] : null;
 }
 
-/** קוד אקראי של 6 ספרות, בלי רצפים קלים לניחוש ובלי חזרות. */
+/** קוד אקראי של 4 ספרות, בלי רצפים קלים לניחוש ובלי חזרות. */
 export function newPin(used = new Set()) {
   for (;;) {
     const n = crypto.getRandomValues(new Uint32Array(1))[0];
-    if (n >= 4294000000) continue; // בלי הטיה
-    const pin = String(n % 1000000).padStart(6, '0');
-    const easy = new Set(pin).size < 4 || '01234567890123456789'.includes(pin) || '98765432109876543210'.includes(pin);
+    if (n >= 4294960000) continue; // בלי הטיה
+    const pin = String(n % 10000).padStart(4, '0');
+    const easy = new Set(pin).size < 3 || '01234567890123456789'.includes(pin) || '98765432109876543210'.includes(pin);
     if (!easy && !used.has(pin)) { used.add(pin); return pin; }
   }
 }

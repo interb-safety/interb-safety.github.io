@@ -34,12 +34,12 @@ test('reads the first sheet: shared and inline strings, numbers, gaps and entiti
   await assert.rejects(readFirstSheet(new ArrayBuffer(40)), /Excel/);
 });
 
-test('codes are 6 digits, unique and not easy to guess', async () => {
+test('codes are 4 digits, unique and not easy to guess', async () => {
   const { newPin } = await load();
   const used = new Set();
-  for (let i = 0; i < 500; i++) assert.match(newPin(used), /^\d{6}$/);
+  for (let i = 0; i < 500; i++) assert.match(newPin(used), /^\d{4}$/);
   assert.equal(used.size, 500);
-  used.forEach((p) => assert.ok(new Set(p).size >= 4));
+  used.forEach((p) => assert.ok(new Set(p).size >= 3));
 });
 
 test('a person who exists without a phone is matched by name, only when it is unambiguous', async () => {
