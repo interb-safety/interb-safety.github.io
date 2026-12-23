@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { h, icon, topbar, field, sheet, toast, spinner, errorState, emptyState, busy } from '../dom.js';
+import { importUsers } from './userimport.js';
 import { compressImage, blobToBase64 } from '../image.js';
 
 export default async function admin(root, [tab = 'projects'], app) {
@@ -23,7 +24,13 @@ export default async function admin(root, [tab = 'projects'], app) {
     try {
       if (tab === 'users') {
         const users = await api('listUsers');
+        const file = h('input', { type: 'file', accept: '.xlsx', 'aria-label': 'הוספת משתמשים מאקסל', onchange: () => {
+          const f = file.files[0];
+          file.value = '';
+          if (f) importUsers(f, () => { app.loadSession(true).catch(() => {}); load(); });
+        } });
         list.replaceChildren(
+          h('label', { class: 'btn btn-ghost btn-block doc-pick' }, icon('upload', 20), 'הוספת משתמשים מאקסל', file),
           ...users.map((u) =>
             row(u.name, u.phone, [h('span', { class: 'badge' }, u.role === 'admin' ? 'מנהל' : 'חבר צוות'), u.active ? null : h('span', { class: 'badge off' }, 'מושבת')], () => editUser(u))
           )
