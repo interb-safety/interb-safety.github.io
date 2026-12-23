@@ -4,7 +4,8 @@ import { h, errorState, spinner } from './dom.js';
 const ROUTES = [
   [/^#\/login$/, () => import('./views/login.js'), { public: true }],
   [/^#\/?$/, () => import('./views/dashboard.js')],
-  [/^#\/p\/([^/]+)\/(feed|logs|workers|equipment|reports)$/, () => import('./views/project.js')],
+  [/^#\/p\/([^/]+)\/(feed|logs|register|workers|equipment|reports)$/, () => import('./views/project.js')],
+  [/^#\/p\/([^/]+)\/register\/([a-zA-Z0-9]+)$/, () => import('./views/registersection.js')],
   [/^#\/p\/([^/]+)\/new\/(issue|doc)$/, () => import('./views/newpost.js')],
   [/^#\/post\/([^/]+)$/, () => import('./views/post.js')],
   [/^#\/log\/([^/]+)$/, () => import('./views/log.js')],

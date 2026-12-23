@@ -40,6 +40,9 @@ var SCHEMA = {
     'total_workers', 'officials', 'contractors', 'tools', 'pourings', 'notes', 'file_id',
     'author_id', 'created_at', 'updated_at', 'signed_by', 'signed_at', 'approved_by', 'approved_at'],
   Settings: ['key', 'value'],
+  Register: ['id', 'project_id', 'serial', 'section', 'entry_date', 'subject', 'status', 'data', 'signer', 'signed', 'file_ids', 'ended_on',
+    'author_id', 'created_at', 'client_id', 'voided_at', 'voided_by', 'void_reason'],
+  RegisterSigns: ['id', 'strokes'],
 };
 var DEFAULT_EXPIRY_COLUMNS = {
   Workers: ['תוקף הדרכת בטיחות', 'תוקף עבודה בגובה'],
@@ -197,6 +200,15 @@ var ACTIONS = {
   reopenLog: { auth: 'admin', write: true, fn: actReopenLog_ },
   attachLogFile: { auth: 'user', write: true, fn: actAttachLogFile_ },
   deleteLog: { auth: 'user', write: true, fn: actDeleteLog_ },
+  registerHome: { auth: 'user', fn: actRegisterHome_ },
+  listRegister: { auth: 'user', fn: actListRegister_ },
+  getRegisterEntry: { auth: 'user', fn: actGetRegisterEntry_ },
+  exportRegister: { auth: 'user', fn: actExportRegister_ },
+  addRegisterEntry: { auth: 'user', write: true, fn: actAddRegisterEntry_ },
+  addRegisterFile: { auth: 'user', write: true, fn: actAddRegisterFile_ },
+  getRegisterFile: { auth: 'user', fn: actGetRegisterFile_ },
+  endRegisterEntry: { auth: 'user', write: true, fn: actEndRegisterEntry_ },
+  voidRegisterEntry: { auth: 'user', write: true, fn: actVoidRegisterEntry_ },
 };
 
 function dispatch_(req) {
@@ -1689,4 +1701,206 @@ function actDashboard_() {
   var json = JSON.stringify(result);
   if (json.length < 90000) cache.put(dashKey_(), json, CACHE_SECONDS);
   return result;
+}
+
+// ===================== פנקס כללי =====================
+// רישום שנשמר לא נערך ולא נמחק: טעות מבטלים עם סיבה, והיא נשארת גלויה (סעיפים 200, 236 ו-241 לפקודת הבטיחות בעבודה).
+// החתימות בלשונית נפרדת, כדי שהרשימות ייטענו מהר.
+
+var REGISTER_MAX_FILES_ = 8;
+
+/** יוצר את לשוניות הפנקס בשימוש הראשון, בלי להריץ setup. רק בתוך פעולת כתיבה (תחת המנעול). */
+function ensureRegister_() {
+  ['Register', 'RegisterSigns'].forEach(function (n) {
+    if (!ss_().getSheetByName(n)) ensureSheet_(ss_(), n);
+  });
+}
+
+function registerRows_(projectId) {
+  if (!tableExists_('Register')) return [];
+  return readRows_('Register').filter(function (r) { return str_(r.project_id) === str_(projectId); });
+}
+
+function byRegisterDesc_(a, b) {
+  var da = parseDateValue(a.entry_date);
+  var db = parseDateValue(b.entry_date);
+  if (da !== db) return da < db ? 1 : -1;
+  return (parseInt(b.serial, 10) || 0) - (parseInt(a.serial, 10) || 0);
+}
+
+function registerView_(r, names) {
+  return {
+    id: str_(r.id),
+    projectId: str_(r.project_id),
+    serial: parseInt(r.serial, 10) || 0,
+    section: str_(r.section),
+    date: parseDateValue(r.entry_date),
+    subject: str_(r.subject),
+    status: parseInt(r.status, 10) || 0,
+    data: logJson_(r.data, {}),
+    signer: str_(r.signer),
+    signed: toBool_(r.signed),
+    fileIds: splitIds_(r.file_ids),
+    endedOn: parseDateValue(r.ended_on) || '',
+    authorId: str_(r.author_id),
+    authorName: personName_(names, r.author_id),
+    createdAt: str_(r.created_at),
+    voidedAt: str_(r.voided_at),
+    voidedByName: personName_(names, r.voided_by),
+    voidReason: str_(r.void_reason),
+  };
+}
+
+/** מסך הפנקס: כמה רישומים בכל סעיף, והרישום האחרון לכל פיגום, ציוד, אדם או מסמך. מהם האפליקציה מחשבת מה חסר ומה הגיע מועדו. */
+function actRegisterHome_(ctx) {
+  mustFind_('Projects', ctx.payload.projectId, 'הפרויקט');
+  var names = userNames_();
+  var counts = {};
+  var seen = {};
+  var latest = [];
+  registerRows_(ctx.payload.projectId).sort(byRegisterDesc_).forEach(function (r) {
+    if (str_(r.voided_at)) return;
+    var section = str_(r.section);
+    counts[section] = (counts[section] || 0) + 1;
+    var data = section === 'roles' || section === 'attach' ? logJson_(r.data, {}) : {};
+    var key = section + '|' + str_(r.subject) + '|' + str_(data.role || data.docType);
+    if (seen[key]) return;
+    seen[key] = true;
+    latest.push(registerView_(r, names));
+  });
+  return { counts: counts, latest: latest };
+}
+
+function actListRegister_(ctx) {
+  var p = ctx.payload;
+  mustFind_('Projects', p.projectId, 'הפרויקט');
+  var offset = Math.max(0, parseInt(p.offset, 10) || 0);
+  var limit = Math.min(100, Math.max(1, parseInt(p.limit, 10) || 50));
+  var names = userNames_();
+  var rows = registerRows_(p.projectId).filter(function (r) { return str_(r.section) === str_(p.section); }).sort(byRegisterDesc_);
+  return {
+    entries: rows.slice(offset, offset + limit).map(function (r) { return registerView_(r, names); }),
+    hasMore: offset + limit < rows.length,
+    total: rows.length,
+  };
+}
+
+function registerStrokes_() {
+  var map = {};
+  if (tableExists_('RegisterSigns')) readRows_('RegisterSigns').forEach(function (r) { map[str_(r.id)] = logJson_(r.strokes, []); });
+  return map;
+}
+
+function registerEntry_(id) {
+  if (!tableExists_('Register')) fail_('NOT_FOUND', 'הרישום לא נמצא');
+  return mustFind_('Register', id, 'הרישום');
+}
+
+function actGetRegisterEntry_(ctx) {
+  var view = registerView_(registerEntry_(ctx.payload.id), userNames_());
+  view.strokes = view.signed ? registerStrokes_()[view.id] || [] : [];
+  return view;
+}
+
+/** כל הפנקס להפקת PDF. טווח התאריכים חל רק על הבדיקות והאירועים; הזיהוי, בעלי התפקידים והנספחים תמיד מלאים. */
+function actExportRegister_(ctx) {
+  var p = ctx.payload;
+  mustFind_('Projects', p.projectId, 'הפרויקט');
+  var from = parseDateValue(p.from) || '';
+  var to = parseDateValue(p.to) || '9999-12-31';
+  var always = ['identity', 'subcontractors', 'roles', 'attach', 'heights'];
+  var names = userNames_();
+  var strokes = registerStrokes_();
+  return {
+    entries: registerRows_(p.projectId).filter(function (r) {
+      var d = parseDateValue(r.entry_date);
+      return always.indexOf(str_(r.section)) >= 0 || (d >= from && d <= to);
+    }).sort(function (a, b) { return -byRegisterDesc_(a, b); }).map(function (r) {
+      var v = registerView_(r, names);
+      if (v.signed) v.strokes = strokes[v.id] || [];
+      return v;
+    }),
+  };
+}
+
+function saveRegisterFile_(project, f, name) {
+  var mime = str_(f && f.mime);
+  var bytes = decodeFile_(f && f.base64, mime, REPORT_MIMES, 20 * 1024 * 1024);
+  return projectFolder_(project).createFile(Utilities.newBlob(bytes, mime, 'פנקס כללי ' + name + ' ' + fileStamp_() + '.' + MIME_EXT[mime])).getId(); // קובץ פרטי
+}
+
+function actAddRegisterEntry_(ctx) {
+  var p = ctx.payload;
+  var project = activeProject_(p.projectId);
+  var clean = normalizeRegisterEntry(p, todayYmd_());
+  if (clean.error) fail_('BAD_REQUEST', clean.error);
+  var v = clean.value;
+  var files = Array.isArray(p.files) ? p.files : [];
+  if (files.length > REGISTER_MAX_FILES_) fail_('BAD_REQUEST', 'אפשר לצרף עד ' + REGISTER_MAX_FILES_ + ' קבצים');
+  if (v.needsFile && !files.length) fail_('BAD_REQUEST', 'חסר קובץ');
+  ensureRegister_();
+  useFresh_('Register');
+  var clientId = str_(p.clientId).slice(0, 40);
+  var rows = registerRows_(project.id);
+  var sent = clientId ? rows.filter(function (r) { return str_(r.client_id) === clientId; })[0] : null;
+  if (sent) return registerView_(sent, userNames_()); // שליחה חוזרת אחרי ניתוק: כבר נשמר
+  var fileIds = files.map(function (f) { return saveRegisterFile_(project, f, v.subject || v.section); });
+  var serial = 0;
+  rows.forEach(function (r) { serial = Math.max(serial, parseInt(r.serial, 10) || 0); });
+  var id = newId_();
+  if (v.strokes) insertRow_('RegisterSigns', { id: id, strokes: JSON.stringify(v.strokes) });
+  insertRow_('Register', {
+    id: id, project_id: project.id, serial: serial + 1, section: v.section, entry_date: v.date, subject: v.subject,
+    status: v.status || '', data: JSON.stringify(v.data), signer: v.signer, signed: v.strokes ? 'TRUE' : '', file_ids: fileIds.join(','),
+    author_id: ctx.user.id, created_at: nowIso_(), client_id: clientId,
+  });
+  return registerView_(findRow_('Register', id), userNames_());
+}
+
+/** צירוף קובץ לרישום קיים (למשל תסקיר שהגיע אחרי הבדיקה). הרישום עצמו לא משתנה. */
+function actAddRegisterFile_(ctx) {
+  var row = registerEntry_(ctx.payload.id);
+  if (str_(row.voided_at)) fail_('BAD_REQUEST', 'הרישום בוטל');
+  var project = activeProject_(row.project_id);
+  var ids = splitIds_(row.file_ids);
+  if (ids.length >= REGISTER_MAX_FILES_) fail_('BAD_REQUEST', 'אפשר לצרף עד ' + REGISTER_MAX_FILES_ + ' קבצים');
+  var fileId = saveRegisterFile_(project, ctx.payload, str_(row.subject) || str_(row.section));
+  updateRow_('Register', row.id, { file_ids: ids.concat(fileId).join(',') });
+  return registerView_(findRow_('Register', row.id), userNames_());
+}
+
+function actGetRegisterFile_(ctx) {
+  var row = registerEntry_(ctx.payload.id);
+  var fileId = str_(ctx.payload.fileId);
+  if (!fileId || splitIds_(row.file_ids).indexOf(fileId) < 0) fail_('NOT_FOUND', 'הקובץ לא נמצא');
+  var blob = DriveApp.getFileById(fileId).getBlob();
+  return { mime: blob.getContentType(), base64: Utilities.base64Encode(blob.getBytes()) };
+}
+
+/** סיום: פיגום שפורק, ציוד שיצא מהאתר, בעל תפקיד שסיים. מפסיק את התזכורות ולא משנה את הרישום. */
+function actEndRegisterEntry_(ctx) {
+  var row = registerEntry_(ctx.payload.id);
+  activeProject_(row.project_id);
+  if (str_(row.voided_at)) fail_('BAD_REQUEST', 'הרישום בוטל');
+  if (str_(row.ended_on)) fail_('BAD_REQUEST', 'כבר נרשם סיום');
+  var date = parseDateValue(ctx.payload.date);
+  if (!date || date > todayYmd_()) fail_('BAD_REQUEST', 'תאריך הסיום לא תקין');
+  if (date < parseDateValue(row.entry_date)) fail_('BAD_REQUEST', 'תאריך הסיום מוקדם מהרישום');
+  updateRow_('Register', row.id, { ended_on: date });
+  return registerView_(findRow_('Register', row.id), userNames_());
+}
+
+/** ביטול רישום שגוי: מי שרשם, ביום הרישום, או מנהל. הרישום נשאר בפנקס ומסומן כמבוטל. */
+function actVoidRegisterEntry_(ctx) {
+  var row = registerEntry_(ctx.payload.id);
+  activeProject_(row.project_id);
+  if (str_(row.voided_at)) fail_('BAD_REQUEST', 'הרישום כבר בוטל');
+  var reason = logText_(ctx.payload.reason, 300);
+  if (!reason) fail_('BAD_REQUEST', 'חסרה סיבת הביטול');
+  var made = Utilities.formatDate(new Date(str_(row.created_at)), TZ, 'yyyy-MM-dd');
+  if (ctx.user.role !== 'admin' && !(str_(row.author_id) === ctx.user.id && made === todayYmd_())) {
+    fail_('FORBIDDEN', 'רק מנהל יכול לבטל רישום מיום קודם או של מישהו אחר');
+  }
+  updateRow_('Register', row.id, { voided_at: nowIso_(), voided_by: ctx.user.id, void_reason: reason });
+  return registerView_(findRow_('Register', row.id), userNames_());
 }

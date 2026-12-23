@@ -60,16 +60,17 @@ export function onAuthLost(fn) {
   authLost = fn;
 }
 
-const FILE_ACTIONS = ['uploadPhoto', 'addReport', 'getPhotoData', 'saveProject', 'attachLogFile', 'addWorkerDoc', 'getWorkerDoc'];
+const FILE_ACTIONS = ['uploadPhoto', 'addReport', 'getPhotoData', 'saveProject', 'attachLogFile', 'addWorkerDoc', 'getWorkerDoc', 'signInduction', 'addRegisterEntry', 'addRegisterFile', 'getRegisterFile', 'exportRegister'];
 
 // ---- עותק של תשובות קודמות, כדי להציג מסך מיד (ראו live.js) ----
 // פרטי עובדים (ת"ז, טלפונים) נשמרים רק בזיכרון ונמחקים כשסוגרים את האפליקציה. השאר נשמר במכשיר עד יציאה.
 const CACHE_PREFIX = 'sib.c.';
-const READS = new Set(['dashboard', 'getProject', 'listPosts', 'getPost', 'listLogs', 'getLog', 'listRecords', 'listReports']);
+const READS = new Set(['dashboard', 'getProject', 'listPosts', 'getPost', 'listLogs', 'getLog', 'listRecords', 'listReports', 'registerHome', 'listRegister']);
 const onDevice = (action, p) => (['dashboard', 'getProject', 'listReports'].includes(action)
   || (['listPosts', 'listLogs'].includes(action) && !p.offset) || (action === 'listRecords' && p.kind === 'equipment'));
 const POSTS = ['listPosts', 'getPost', 'getLog', 'dashboard'];
 const LOGS = ['listLogs', 'getLog', 'dashboard'];
+const REGISTER = ['registerHome', 'listRegister'];
 const RECORDS = ['listRecords', 'dashboard'];
 /** אילו עותקים מתבטלים אחרי כל פעולת שמירה. */
 const WRITES = {
@@ -77,6 +78,7 @@ const WRITES = {
   saveRecord: RECORDS, deleteRecord: RECORDS, addWorkerDoc: RECORDS, removeWorkerDoc: RECORDS, setWorkerDocLabel: RECORDS, signInduction: RECORDS,
   addReport: ['listReports', 'dashboard'],
   saveLog: LOGS, signLog: LOGS, approveLog: LOGS, reopenLog: LOGS, attachLogFile: LOGS, deleteLog: LOGS,
+  addRegisterEntry: REGISTER, addRegisterFile: REGISTER, endRegisterEntry: REGISTER, voidRegisterEntry: REGISTER,
   saveProject: ['getProject', 'dashboard'], saveUser: [...READS],
 };
 const answers = new Map(); // מפתח → { json, at }

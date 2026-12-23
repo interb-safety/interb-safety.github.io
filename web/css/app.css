@@ -472,7 +472,7 @@ a.metric:active { background: var(--cell-press); transition-duration: 0s; }
 @media (min-width: 760px) {
   .tabbar {
     bottom: calc(16px + var(--safe-b)); padding-bottom: 0;
-    inset-inline: 0; margin: 0 auto; max-width: 480px;
+    inset-inline: 0; margin: 0 auto; max-width: 560px;
     border: 0.5px solid var(--hairline); border-radius: 26px;
     box-shadow: var(--shadow-float); overflow: hidden;
   }
@@ -1006,3 +1006,26 @@ button.cert-row:active { background: var(--cell-press); }
   .metric + .metric::before, .record:not(:last-child)::before, .menu-item + .menu-item::before { border-color: var(--label-3); }
   .field input, .field select, .field textarea, .search { box-shadow: inset 0 0 0 1px var(--sep); }
 }
+/* ======================================================================
+   פנקס כללי
+   ====================================================================== */
+.reg-label { display: block; font-size: 13px; color: var(--label-2); margin-bottom: 7px; padding-inline: 4px; }
+.reg-statuses { display: grid; gap: 8px; }
+.reg-status {
+  min-height: 48px; padding: 8px 16px; border: 1.5px solid var(--sep); border-radius: var(--r);
+  background: var(--field); color: var(--label); font: inherit; font-size: 17px; text-align: start; cursor: pointer;
+}
+.reg-status[aria-pressed='true'] { font-weight: 600; }
+.reg-status.green[aria-pressed='true'] { background: var(--green-soft); border-color: var(--green); color: var(--green-ink); }
+.reg-status.yellow[aria-pressed='true'] { background: var(--yellow-soft); border-color: var(--yellow); color: var(--yellow-ink); }
+.reg-status.red[aria-pressed='true'] { background: var(--red-soft); border-color: var(--red); color: var(--red-ink); }
+.reg-multi { border: 0; padding: 0; margin-inline: 0; }
+.reg-multi legend { font-size: 13px; color: var(--label-2); margin-bottom: 7px; padding-inline: 4px; }
+.reg-dl { margin: 0 0 14px; background: var(--field); border-radius: var(--r); padding: 4px 16px; }
+.reg-dl > div { padding: 9px 0; }
+.reg-dl > div + div { border-top: 0.5px solid var(--sep); }
+.reg-dl dt { font-size: 14px; color: var(--label-2); }
+.reg-dl dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.reg-void { background: var(--red-soft); color: var(--red-ink); border-radius: var(--r); padding: 12px 16px; margin-bottom: 14px; }
+.reg-void-btn { color: var(--red-ink); }
+.record.is-void .r-main strong { text-decoration: line-through; color: var(--label-2); }

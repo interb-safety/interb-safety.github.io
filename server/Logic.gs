@@ -308,3 +308,95 @@ if (typeof module !== 'undefined' && module.exports) {
     fromSheet: fromSheet,
   };
 }
+
+// ===================== פנקס כללי =====================
+
+/**
+ * הסעיפים של הפנקס הכללי. השדות עצמם מוגדרים באפליקציה (web/js/register-def.js), והבדיקות מוודאות שהרשימות זהות.
+ * sign: חובה חתימה. status: חובה קוד כשירות. file: חובה קובץ. subject: חובה שם (פיגום, אדם, ציוד).
+ */
+var REGISTER_RULES = {
+  identity: { sign: true },
+  subcontractors: { subject: true, sign: true },
+  roles: { subject: true },
+  equip6: { subject: true, status: true },
+  equip14: { subject: true, status: true },
+  equip26: { subject: true, status: true },
+  hoistTower: { subject: true, status: true },
+  electricFirst: { subject: true, status: true, sign: true },
+  rcdWeek: { subject: true, status: true, sign: true },
+  rcdQuarter: { subject: true, status: true, sign: true },
+  panelYear: { subject: true, status: true, sign: true },
+  excavation: { subject: true, status: true, sign: true },
+  scaffold: { subject: true, status: true, sign: true },
+  hoistCheck: { subject: true, status: true, sign: true },
+  formwork: { subject: true, status: true, sign: true },
+  liftDevice: { subject: true, status: true, sign: true },
+  machineGuard: { subject: true, status: true, sign: true },
+  scaffoldDefect: { subject: true, sign: true },
+  siteControl: { sign: true },
+  inspector: { subject: true },
+  tester: { subject: true, sign: true },
+  accident: { subject: true, sign: true },
+  danger: { subject: true, sign: true },
+  disease: { subject: true, sign: true },
+  attach: { subject: true, file: true },
+  training: { subject: true, sign: true },
+  heights: { subject: true },
+};
+var REGISTER_SIGN_MAX_ = 30000;
+
+/** חתימה: רשימת קווים, כל קו רשימת נקודות [x, y] ביחס לרוחב הלוח. מחזיר null אם אינה תקינה. */
+function cleanStrokes_(v) {
+  if (!Array.isArray(v) || !v.length || v.length > 200) return null;
+  var out = [];
+  for (var i = 0; i < v.length; i++) {
+    if (!Array.isArray(v[i]) || !v[i].length) return null;
+    var line = [];
+    for (var k = 0; k < v[i].length; k++) {
+      var p = v[i][k];
+      if (!Array.isArray(p) || typeof p[0] !== 'number' || typeof p[1] !== 'number' || !(p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1)) return null;
+      line.push([Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000]);
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+/** מנקה ומאמת רישום בפנקס הכללי. מחזיר {value} או {error} (הודעה בעברית). */
+function normalizeRegisterEntry(p, today) {
+  var section = String(p.section || '');
+  if (!Object.prototype.hasOwnProperty.call(REGISTER_RULES, section)) return { error: 'סעיף לא מוכר בפנקס' };
+  var rule = REGISTER_RULES[section];
+  var date = parseDateValue(p.date);
+  if (!date) return { error: 'חסר תאריך' };
+  if (date > today) return { error: 'אי אפשר לרשום בפנקס תאריך עתידי' };
+  var subject = logText_(p.subject, 160).replace(/\s+/g, ' ');
+  if (rule.subject && !subject) return { error: 'חסר שם או תיאור' };
+  var status = p.status ? parseInt(p.status, 10) : 0;
+  if (rule.status && [1, 2, 3].indexOf(status) < 0) return { error: 'צריך לסמן את תוצאת הבדיקה' };
+  var signer = logText_(p.signer, 120);
+  var strokes = null;
+  if (p.strokes && p.strokes.length) {
+    strokes = cleanStrokes_(p.strokes);
+    if (!strokes) return { error: 'החתימה לא תקינה' };
+    if (JSON.stringify(strokes).length > REGISTER_SIGN_MAX_) return { error: 'החתימה ארוכה מדי. נקו וחתמו שוב.' };
+  }
+  if (rule.sign && !strokes) return { error: 'חסרה חתימה' };
+  if (strokes && !signer) return { error: 'חסר שם החותם' };
+  var data = {};
+  var src = p.data && typeof p.data === 'object' ? p.data : {};
+  Object.keys(src).slice(0, 40).forEach(function (k) {
+    if (!/^[a-zA-Z]{1,30}$/.test(k)) return;
+    var v = src[k];
+    if (Array.isArray(v)) {
+      v = v.slice(0, 20).map(function (x) { return logText_(x, 120); }).filter(String);
+      if (v.length) data[k] = v;
+    } else {
+      v = logText_(v, 2000);
+      if (v) data[k] = v;
+    }
+  });
+  if (JSON.stringify(data).length > 20000) return { error: 'הרישום ארוך מדי. קצרו את התיאורים.' };
+  return { value: { section: section, date: date, subject: subject, status: rule.status ? status : 0, signer: signer, strokes: strokes, data: data, needsFile: !!rule.file } };
+}

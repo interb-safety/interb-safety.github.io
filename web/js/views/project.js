@@ -4,6 +4,7 @@ import { quick, prefetch } from '../live.js';
 const TABS = [
   ['feed', 'עדכונים', 'feed'],
   ['logs', 'יומן', 'calendar'],
+  ['register', 'פנקס', 'book'],
   ['workers', 'עובדים', 'users'],
   ['equipment', 'ציוד', 'wrench'],
   ['reports', 'דוחות', 'file'],
@@ -11,6 +12,7 @@ const TABS = [
 const LOADERS = {
   feed: () => import('./feed.js'),
   logs: () => import('./logs.js'),
+  register: () => import('./register.js'),
   workers: () => import('./records.js'),
   equipment: () => import('./records.js'),
   reports: () => import('./reports.js'),
@@ -29,7 +31,7 @@ export default async function project(root, [projectId, tab], app) {
   root.classList.add('has-tabbar');
   const main = h('main', { class: 'page page-narrow' });
   root.append(
-    topbar({ title: proj.name, sub: TABS.find((t) => t[0] === tab)[1], back: '#/' }),
+    topbar({ title: proj.name, sub: tab === 'register' ? 'פנקס כללי' : TABS.find((t) => t[0] === tab)[1], back: '#/' }),
     main,
     h(
       'nav',

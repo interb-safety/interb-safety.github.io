@@ -6,7 +6,7 @@ const W = 1240; // A4 ב-150dpi
 const H = 1754;
 const M = 90;
 const FOOT = 70;
-const FONT = "'Segoe UI', 'Noto Sans', 'Noto Sans Devanagari', 'Noto Naskh Arabic', 'Nirmala UI', Roboto, Arial, sans-serif";
+export const FONT = "'Segoe UI', 'Noto Sans', 'Noto Sans Devanagari', 'Noto Naskh Arabic', 'Nirmala UI', Roboto, Arial, sans-serif";
 const STYLES = {
   title: { size: 34, weight: 700, line: 44, before: 0, after: 14 },
   heading: { size: 25, weight: 700, line: 34, before: 20, after: 8, color: '#1f5a86' },
@@ -73,8 +73,9 @@ export function jpegsToPdf(pages) {
   obj(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
   pages.forEach((p, i) => {
     const n = 3 + i * 3;
-    const draw = enc.encode('q 595 0 0 842 0 0 cm /Im0 Do Q');
-    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`);
+    const [pw, ph] = p.width > p.height ? [842, 595] : [595, 842]; // A4 לרוחב או לאורך
+    const draw = enc.encode(`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`);
+    obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`);
     obj(n + 1, `<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>`, p.bytes);
     obj(n + 2, `<< /Length ${draw.length} >>`, draw);
   });
@@ -88,7 +89,7 @@ export function jpegsToPdf(pages) {
   return out;
 }
 
-const toJpeg = (canvas) => new Promise((resolve, reject) =>
+export const toJpeg = (canvas) => new Promise((resolve, reject) =>
   canvas.toBlob((b) => (b ? b.arrayBuffer().then((a) => resolve(new Uint8Array(a)), reject) : reject(new Error('יצירת הטופס נכשלה. נסו שוב.'))), 'image/jpeg', 0.82));
 
 /**
