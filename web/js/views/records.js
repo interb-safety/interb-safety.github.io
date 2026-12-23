@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { h, icon, field, sheet, toast, confirmDialog, spinner, errorState, emptyState, fmtDate, relDay, daysFrom, todayYmd, busy, pullToRefresh } from '../dom.js';
 import { quick } from '../live.js';
 import { workerDocsField } from './workerdocs.js';
+import { showCerts } from './certs.js';
 
 const KINDS = {
   workers: {
@@ -117,7 +118,7 @@ export default async function records(main, { project, kind }, app) {
   function edit(r) {
     const inputs = {};
     const isNewWorker = kind === 'workers' && !r;
-    const docs = kind === 'workers' ? { cert: workerDocsField('cert', r, showSaved), permit: workerDocsField('permit', r, showSaved) } : null;
+    const docs = kind === 'workers' ? { cert: workerDocsField('cert', r, showSaved, data.expiryColumns), permit: workerDocsField('permit', r, showSaved, data.expiryColumns) } : null;
     const fields = data.fields.map((f) => {
       if (f === 'foreign_worker') {
         inputs[f] = h('input', { type: 'checkbox', role: 'switch', checked: !!(r && r.values[f]) });
@@ -146,8 +147,12 @@ export default async function records(main, { project, kind }, app) {
     const err = h('p', { class: 'form-error', role: 'alert' });
     const save = h('button', { class: 'btn btn-primary', type: 'submit' }, 'שמירה');
     const del = r ? h('button', { class: 'btn btn-ghost', type: 'button' }, icon('trash', 18), 'מחיקה') : null;
+    // הרשומה העדכנית מהרשימה: אולי נוסף לה קובץ מאז שהטופס נפתח
+    const present = docs && r ? h('button', { class: 'btn btn-primary btn-block certs-btn', type: 'button', onclick: () => showCerts(data.records.find((x) => x.id === r.id) || r, data.expiryColumns, project) },
+      icon('file', 20), 'הצגת תעודות') : null;
     const s = sheet(
       r ? K.edit : K.add,
+      present,
       h('form', {
         novalidate: true,
         async onsubmit(e) {

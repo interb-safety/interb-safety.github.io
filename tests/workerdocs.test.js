@@ -149,3 +149,32 @@ test('a minor pasted straight into the sheet is flagged', () => {
   assert.equal(s.list().find((r) => r.id === 'rkid').underage, true);
   assert.equal(s.list().find((r) => r.id === s.worker.id).underage, false);
 });
+
+// ---------- שם לכל תעודה ----------
+
+test('a certificate keeps its name, can be renamed, and the name goes when the file is removed', () => {
+  const s = setupWorker();
+  const a = ok(s.cert(s.worker.id, { label: '  הדרכת   בטיחות ' }));
+  const id = a.certIds[0];
+  assert.deepEqual(a.docLabels, { [id]: 'הדרכת בטיחות' });
+  assert.match(s.gas.state.files.get(id).getName(), /^הדרכת בטיחות מוחמד /);
+  const b = ok(s.cert(s.worker.id));
+  assert.deepEqual(b.docLabels, { [id]: 'הדרכת בטיחות' }, 'קובץ בלי שם לא משנה את האחרים');
+  const set = (fileId, label, token = s.adminToken) => s.call('setWorkerDocLabel', { workerId: s.worker.id, fileId, label }, token);
+  assert.deepEqual(ok(set(b.certIds[1], 'עבודה בגובה')).docLabels, { [id]: 'הדרכת בטיחות', [b.certIds[1]]: 'עבודה בגובה' });
+  assert.equal(set('nope', 'x').code, 'NOT_FOUND');
+  assert.equal(set(id, 'x', '').code, 'AUTH');
+  assert.deepEqual(ok(s.call('removeWorkerDoc', { workerId: s.worker.id, fileId: id }, s.adminToken)).docLabels, { [b.certIds[1]]: 'עבודה בגובה' });
+  assert.deepEqual(ok(set(b.certIds[1], '')).docLabels, {});
+  assert.deepEqual(s.list()[0].docLabels, {});
+});
+
+test('broken text in the names column does not hide the files', () => {
+  const s = setupWorker();
+  ok(s.cert(s.worker.id, { label: 'רתך' }));
+  const sh = s.sheet('Workers');
+  sh.getRange(2, s.rows('Workers')[0].indexOf('doc_labels') + 1).setValue('{שבור');
+  const w = ok(s.call('saveRecord', { kind: 'workers', projectId: s.project.id, id: s.worker.id, values: { phone: '1' }, expiries: {} }, s.adminToken));
+  assert.equal(w.certIds.length, 1);
+  assert.deepEqual(w.docLabels, {});
+});

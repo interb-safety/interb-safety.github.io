@@ -694,6 +694,26 @@ img.is-broken { min-height: 120px; background: var(--fill); }
 .field .doc-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .field .doc-pick:focus-within { outline: 2px solid var(--tint); outline-offset: 2px; }
 .doc-view img { display: block; width: 100%; max-height: 65vh; object-fit: contain; border-radius: var(--r); margin-bottom: 14px; }
+.pdf-page { display: block; width: 100%; height: auto; background: #fff; border-radius: var(--r-xs); margin-bottom: 10px; box-shadow: var(--shadow-card); }
+.doc-row { flex-wrap: wrap; }
+.doc-row select { flex: none; width: calc(100% - 28px); margin: 0 16px 12px; background-color: var(--fill); }
+.certs-btn { margin-bottom: 18px; }
+.certs-head { display: grid; gap: 2px; padding: 0 16px; margin-bottom: 16px; font-size: 15px; color: var(--label-2); }
+.certs-head strong { font-size: 24px; font-weight: 700; line-height: 1.2; color: var(--label); }
+.certs-list { background: var(--field); border-radius: var(--r); margin-bottom: 18px; overflow: hidden; }
+.cert-row {
+  width: 100%; min-height: 60px; padding: 10px 16px; border: 0; background: none; color: var(--label);
+  display: flex; align-items: center; gap: 12px; font: inherit; text-align: start;
+}
+button.cert-row { cursor: pointer; }
+button.cert-row:active { background: var(--cell-press); }
+.cert-row + .cert-row { border-top: 0.5px solid var(--sep); }
+.cert-row > .ic { flex: none; color: var(--label-2); }
+.cert-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.cert-text strong { font-size: 17px; font-weight: 500; }
+.cert-text span { font-size: 14px; color: var(--label-2); }
+.cert-text .green { color: var(--green-ink); }
+.cert-text .red { color: var(--red-ink); }
 .record .r-doc { flex: none; align-self: center; color: var(--label-2); display: grid; }
 .progress { font-weight: 500; font-size: 15px; color: var(--label-2); text-align: center; min-height: 1.5em; }
 

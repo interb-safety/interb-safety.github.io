@@ -109,6 +109,21 @@ test('חבילה וייבוא: הכול נכנס פעם אחת, ומסמכי ע�
   const last = JSON.parse(logs[logs.length - 1]);
   assert.deepEqual([last.counts.Workers, last.counts.Equipment, last.counts.Posts, last.counts.Comments, last.workerFiles, last.sampleNotPrivate], [1, 1, 2, 1, 2, 0]);
 
+  // שמות לתעודות שכבר יובאו
+  fs.mkdirSync(path.join(dir, 'deploy'));
+  // תחיליות של 8 תווים: בנתונים האמיתיים השמות ארוכים, וכאן "pass1.jpg" ו-"visa1.jpg"
+  const { code, count } = require('../tools/safeguard/labels').build(dir);
+  assert.equal(count, 2);
+  vm.runInContext(code, ctx);
+  ctx.sgl_labels();
+  assert.deepEqual(JSON.parse(logs[logs.length - 1]), { files: 2, workers: 1, labeled: 2, unnamed: 0, changed: 1 });
+  ctx.sgl_labels();
+  assert.equal(JSON.parse(logs[logs.length - 1]).changed, 0, 'הרצה חוזרת לא משנה כלום');
+  const adminToken = call('login', { phone: '0500000000', pin: '1234' }).data.token;
+  const projectId = ctx.readRows_('Projects').find((p) => p.name === 'אתר א').id;
+  const w = call('listRecords', { kind: 'workers', projectId }, adminToken).data.records[0];
+  assert.deepEqual([w.docLabels[w.certIds[0]], w.docLabels[w.permitIds[0]]], ['תעודה מזהה', 'אשרת עבודה']);
+
   assert.equal(ctx.readRows_('Categories').filter((c) => c.name === 'מבדק בטיחות').length, 1);
   const token = call('login', { phone: '0500000000', pin: '1234' }).data.token;
   const project = ctx.readRows_('Projects').find((p) => p.name === 'אתר א');

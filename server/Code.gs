@@ -185,6 +185,7 @@ var ACTIONS = {
   addWorkerDoc: { auth: 'user', write: true, fn: actAddWorkerDoc_ },
   getWorkerDoc: { auth: 'user', fn: actGetWorkerDoc_ },
   removeWorkerDoc: { auth: 'user', write: true, fn: actRemoveWorkerDoc_ },
+  setWorkerDocLabel: { auth: 'user', write: true, fn: actSetWorkerDocLabel_ },
   listReports: { auth: 'user', fn: actListReports_ },
   addReport: { auth: 'user', write: true, fn: actAddReport_ },
   listLogs: { auth: 'user', fn: actListLogs_ },
@@ -979,6 +980,7 @@ function recordView_(r, def, expCols, today, warnDays) {
     unreadable: unreadable,
     certIds: splitIds_(r[WORKER_DOCS_.cert.col]),
     permitIds: splitIds_(r[WORKER_DOCS_.permit.col]),
+    docLabels: docLabels_(r),
     underage: !!values.birth_date && !isAdult(values.birth_date, today),
     color: expiryColor(expCols.map(function (c) { return r[c]; }), today, warnDays),
   };
@@ -1144,6 +1146,44 @@ function workerView_(id) {
   return recordView_(findRow_('Workers', id), RECORD_KINDS.workers, expCols, todayYmd_(), getSettings_().warn_days);
 }
 
+// שם לכל קובץ ("הדרכת בטיחות"), כ-JSON של {מזהה קובץ: שם}. התוקף מגיע מהעמודה "תוקף <שם>".
+var DOC_LABELS_COL_ = 'doc_labels';
+
+function docLabels_(row) {
+  var out = {};
+  var map;
+  try {
+    map = JSON.parse(str_(row[DOC_LABELS_COL_]) || '{}');
+  } catch (e) {
+    return out; // נערך ידנית בגיליון ונשבר: הקבצים עדיין מוצגים, בלי שם
+  }
+  workerDocIds_(row).forEach(function (id) {
+    if (map && Object.prototype.hasOwnProperty.call(map, id) && str_(map[id])) out[id] = str_(map[id]);
+  });
+  return out;
+}
+
+function cleanDocLabel_(v) {
+  return str_(v).replace(/\s+/g, ' ').slice(0, 60);
+}
+
+/** קורא את העובד מחדש, כי רשימת הקבצים שלו אולי השתנתה באותה בקשה. */
+function saveDocLabel_(workerId, fileId, label) {
+  ensureWorkerColumns_([DOC_LABELS_COL_]);
+  var map = docLabels_(findRow_('Workers', workerId));
+  if (label) map[fileId] = label;
+  else delete map[fileId];
+  var patch = {};
+  patch[DOC_LABELS_COL_] = Object.keys(map).length ? JSON.stringify(map) : '';
+  updateRow_('Workers', workerId, patch);
+}
+
+function actSetWorkerDocLabel_(ctx) {
+  var worker = workerWithDoc_(ctx.payload);
+  saveDocLabel_(worker.id, str_(ctx.payload.fileId), cleanDocLabel_(ctx.payload.label));
+  return workerView_(worker.id);
+}
+
 function workerDocIds_(row) {
   return splitIds_(row[WORKER_DOCS_.cert.col]).concat(splitIds_(row[WORKER_DOCS_.permit.col]));
 }
@@ -1187,9 +1227,11 @@ function actAddWorkerDoc_(ctx) {
   var mime = str_(p.mime);
   var bytes = decodeFile_(p.base64, mime, REPORT_MIMES, 20 * 1024 * 1024);
   ensureWorkerColumns_([doc.col]);
-  var name = doc.name + ' ' + str_(worker.name) + ' ' + fileStamp_() + '.' + MIME_EXT[mime];
+  var label = cleanDocLabel_(p.label);
+  var name = (label || doc.name) + ' ' + str_(worker.name) + ' ' + fileStamp_() + '.' + MIME_EXT[mime];
   var file = projectFolder_(project).createFile(Utilities.newBlob(bytes, mime, name));
   setWorkerDocs_(worker.id, doc.col, ids.concat(file.getId()));
+  if (label) saveDocLabel_(worker.id, file.getId(), label);
   if (sentKey) cache.put(sentKey, '1', 21600);
   return workerView_(worker.id);
 }
@@ -1214,6 +1256,7 @@ function actRemoveWorkerDoc_(ctx) {
     var ids = splitIds_(worker[col]);
     if (ids.indexOf(fileId) >= 0) setWorkerDocs_(worker.id, col, ids.filter(function (id) { return id !== fileId; }));
   });
+  if (docLabels_(worker)[fileId]) saveDocLabel_(worker.id, fileId, '');
   trashWorkerDocs_([fileId]);
   return workerView_(worker.id);
 }

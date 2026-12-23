@@ -77,7 +77,7 @@ function importCemento(server, { dir, maxReports = 24, maxLogFiles = 60, maxDocW
 
     // ---- עובדים וציוד פעילים ----
     const workers = mine(data.workers).filter((w) => w.active && !w.expelled);
-    ensureColumns('Workers', ['birth_date', 'foreign_worker', 'cert_file_ids', 'permit_file_ids', ...expiryCols(workers)]);
+    ensureColumns('Workers', ['birth_date', 'foreign_worker', 'cert_file_ids', 'permit_file_ids', 'doc_labels', ...expiryCols(workers)]);
     let docWorkers = 0;
     let docFiles = 0;
     for (const w of workers) {
@@ -85,19 +85,22 @@ function importCemento(server, { dir, maxReports = 24, maxLogFiles = 60, maxDocW
       // ישירות לטבלה: עובדים קיימים לא נחסמים בגלל תאריך לידה חסר
       // מסמכי עובדים (Safeguard): רק לחלק מהעובדים, כי שרת הפיתוח מחזיק הכול בזיכרון. הקבצים נשארים פרטיים
       const sent = { cert: [], permit: [] };
+      const labels = {};
       const docs = (w.documents || []).filter((d) => d.current && localFile(d.uri) && MIME[path.extname(localFile(d.uri)).toLowerCase()]);
       if (docs.length && docWorkers < maxDocWorkers) {
         docWorkers += 1;
         for (const d of docs) {
           const file = localFile(d.uri);
           const blob = ctx.Utilities.newBlob([...fs.readFileSync(file)], MIME[path.extname(file).toLowerCase()], `${d.label} ${w.name}`);
-          sent[d.kind].push(ctx.projectFolder_(ctx.findRow_('Projects', project.id)).createFile(blob).getId());
+          const fileId = ctx.projectFolder_(ctx.findRow_('Projects', project.id)).createFile(blob).getId();
+          sent[d.kind].push(fileId);
+          labels[fileId] = d.label;
           docFiles += 1;
         }
       }
       ctx.insertRow_('Workers', {
         ...w.expiries,
-        id: ctx.newId_(), foreign_worker: w.foreign ? 'TRUE' : '', cert_file_ids: sent.cert.join(','), permit_file_ids: sent.permit.join(','), project_id: project.id, name: w.name || 'ללא שם', id_number: w.idNumber || '', birth_date: w.birthDate || '',
+        id: ctx.newId_(), foreign_worker: w.foreign ? 'TRUE' : '', cert_file_ids: sent.cert.join(','), permit_file_ids: sent.permit.join(','), doc_labels: docs.length ? JSON.stringify(labels) : '', project_id: project.id, name: w.name || 'ללא שם', id_number: w.idNumber || '', birth_date: w.birthDate || '',
         employer: w.employer || '', phone: w.phone || '', notes,
       });
     }
