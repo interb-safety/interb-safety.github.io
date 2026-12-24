@@ -79,7 +79,7 @@ const WRITES = {
   addReport: ['listReports', 'dashboard'],
   saveLog: LOGS, signLog: LOGS, approveLog: LOGS, reopenLog: LOGS, attachLogFile: LOGS, deleteLog: LOGS,
   addRegisterEntry: REGISTER, addRegisterFile: REGISTER, endRegisterEntry: REGISTER, voidRegisterEntry: REGISTER,
-  saveProject: ['getProject', 'dashboard'], saveUser: [...READS],
+  saveProject: ['getProject', 'dashboard'], saveUser: [...READS], sendCode: [],
 };
 const answers = new Map(); // מפתח → { json, at }
 let writes = 0;

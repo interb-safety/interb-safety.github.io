@@ -171,6 +171,7 @@ var ACTIONS = {
   bootstrap: { auth: 'user', fn: actBootstrap_ },
   listUsers: { auth: 'admin', fn: actListUsers_ },
   saveUser: { auth: 'admin', write: true, fn: actSaveUser_ },
+  sendCode: { auth: 'admin', write: true, fn: actSendCode_ },
   listProjects: { auth: 'admin', fn: actListProjects_ },
   saveProject: { auth: 'admin', write: true, fn: actSaveProject_ },
   getProject: { auth: 'user', fn: actGetProject_ },
@@ -513,6 +514,7 @@ function publicUser_(u) {
     role: str_(u.role) === 'admin' ? 'admin' : 'member',
     active: toBool_(u.active),
     email: str_(u.email),
+    codeSentAt: str_(u.code_sent_at),
     createdAt: str_(u.created_at),
   };
 }
@@ -610,6 +612,37 @@ function actSaveUser_(ctx) {
       role: role, active: active ? 'TRUE' : 'FALSE', created_at: nowIso_(), token_ver: newId_(), email: email,
     });
   }
+  return publicUser_(findRow_('Users', id));
+}
+
+/** קוד אקראי של 4 ספרות, בלי רצפים וחזרות שקל לנחש. */
+function newPin_() {
+  for (;;) {
+    var n = parseInt(Utilities.getUuid().slice(0, 8), 16);
+    if (n >= 4294960000) continue; // בלי הטיה
+    var pin = ('000' + (n % 10000)).slice(-4);
+    var kinds = {};
+    pin.split('').forEach(function (d) { kinds[d] = true; });
+    if (Object.keys(kinds).length > 2 && '01234567890123456789'.indexOf(pin) < 0 && '98765432109876543210'.indexOf(pin) < 0) return pin;
+  }
+}
+
+/** קוד חדש לעובד אחד, במייל שרק הוא נמען בו. הקוד לא חוזר לאפליקציה. */
+function actSendCode_(ctx) {
+  if (typeof sendCodeMail_ !== 'function') fail_('ERROR', 'שליחת המייל עוד לא הופעלה בשרת');
+  var id = str_(ctx.payload.id);
+  var u = mustFind_('Users', id, 'המשתמש');
+  var email = cleanEmail(ctx.payload.email);
+  if (!email) fail_('BAD_REQUEST', 'כתובת הדוא״ל לא תקינה');
+  if (id === ctx.user.id) fail_('BAD_REQUEST', 'אי אפשר לשלוח קוד לעצמך, כי זה ינתק אותך');
+  if (!toBool_(u.active)) fail_('BAD_REQUEST', 'המשתמש לא פעיל');
+  if (normalizePhone(u.phone).length < 9) fail_('BAD_REQUEST', 'חסר מספר טלפון');
+  ensureColumn_('Users', 'email');
+  ensureColumn_('Users', 'code_sent_at');
+  var pin = newPin_();
+  var salt = Utilities.getUuid();
+  sendCodeMail_(email, str_(u.name), normalizePhone(u.phone), pin); // קודם המייל: אם הוא נכשל, הקוד הישן נשאר בתוקף
+  updateRow_('Users', id, { email: email, pin_salt: salt, pin_hash: pinHash_(salt, pin), token_ver: newId_(), code_sent_at: nowIso_() });
   return publicUser_(findRow_('Users', id));
 }
 

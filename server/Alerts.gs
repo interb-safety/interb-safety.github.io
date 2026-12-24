@@ -37,6 +37,26 @@ function sendAlertMail_(emails, subject, html, text) {
   MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), bcc: emails.join(','), subject: subject, body: text, htmlBody: html, name: 'שטח בטוח Inter B' });
 }
 
+/** מריצים פעם אחת בעורך כדי לאשר לחשבון לשלוח מיילים. לא שולח כלום ולא מפעיל את המייל היומי. */
+function approveMail() {
+  Logger.log('ההרשאה אושרה. אפשר לשלוח היום עוד ' + MailApp.getRemainingDailyQuota() + ' מיילים.');
+}
+
+/** מייל הקוד האישי. נמען אחד בלבד. */
+function sendCodeMail_(email, name, phone, pin) {
+  if (MailApp.getRemainingDailyQuota() < 1) throw new Error('נגמרה מכסת המיילים היומית. אפשר להמשיך מחר');
+  var rows = [['טלפון', phone], ['קוד אישי', pin]];
+  var intro = 'זה הקוד האישי שלך לאפליקציית הבטיחות "שטח בטוח" של Inter B.';
+  var note = 'הקוד אישי, אין להעביר אותו. קוד קודם שקיבלת כבר לא פעיל.';
+  MailApp.sendEmail({
+    to: email, subject: 'הקוד האישי שלך לאפליקציה "שטח בטוח"', name: 'שטח בטוח Inter B',
+    body: ['שלום ' + name + ',', intro, 'כניסה: ' + APP_URL_].concat(rows.map(function (r) { return r[0] + ': ' + r[1]; }), note).join('\n'),
+    htmlBody: '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#111;text-align:right"><p>שלום ' + escHtml_(name) + ',</p><p>' + escHtml_(intro) + '</p><p>'
+      + rows.map(function (r) { return r[0] + ': <b dir="ltr" style="font-size:20px">' + escHtml_(r[1]) + '</b>'; }).join('<br>')
+      + '</p><p style="margin:22px 0"><a href="' + APP_URL_ + '" style="background:#35752a;color:#fff;padding:11px 20px;border-radius:22px;text-decoration:none">כניסה לאפליקציה</a></p><p style="color:#555">' + note + '</p></div>',
+  });
+}
+
 /** רץ כל בוקר: מייל אחד עם מה שעבר שלב מאז המייל הקודם. ביום ראשון נשלח סיכום גם אם אין חדש. */
 function dailyAlerts() {
   var lock = LockService.getScriptLock();
